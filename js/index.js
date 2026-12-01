@@ -12,6 +12,12 @@ const AUTOCOMPLETE_ITEMS = [
     { name: '송도 뷰 호텔',    href: 'lodging.html' },
     { name: '월미도 씨사이드 펜션', href: 'lodging.html' },
     { name: '차이나타운 게스트하우스', href: 'lodging.html' },
+    // 지역이 아닌 기능 페이지 — 검색창에서 바로 이동할 수 있도록 추가
+    { name: '맛집',            href: 'food.html' },
+    { name: '축제·이벤트',     href: 'festival.html' },
+    { name: '여행 플래너',     href: 'planner.html' },
+    { name: '여행 후기',       href: 'reviews.html' },
+    { name: '여행 팁',         href: 'guide.html' },
 ];
 
 (function initAutocomplete() {
