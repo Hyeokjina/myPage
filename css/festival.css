@@ -132,6 +132,7 @@
 .fest-card:hover { transform: translateY(-4px); box-shadow: 0 8px 28px rgba(0,0,0,0.12); }
 
 .fest-card-banner {
+    position: relative; /* 찜(♡) 버튼을 배너 오른쪽 위에 띄우기 위한 기준점 */
     height: 100px;
     display: flex;
     align-items: center;
@@ -141,6 +142,8 @@
 }
 .fest-card-emoji { font-size: 2.8em; }
 .fest-card-period {
+    align-self: flex-end;  /* 오른쪽 위 찜 버튼과 겹치지 않도록 기간 배지는 아래쪽으로 */
+    margin-bottom: 12px;
     font-size: 0.82em;
     font-weight: 700;
     color: rgba(255,255,255,0.9);

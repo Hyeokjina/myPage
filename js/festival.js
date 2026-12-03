@@ -186,6 +186,7 @@ function renderCards() {
             <div class="fest-card-banner" style="background:${f.bannerColor};">
                 <span class="fest-card-emoji">${f.emoji}</span>
                 <span class="fest-card-period">${f.period}</span>
+                <button class="fav-btn" data-name="${f.name}" aria-label="찜하기">♡</button>
             </div>
             <div class="fest-card-body">
                 <div class="fest-card-top">
@@ -209,6 +210,9 @@ function renderCards() {
     grid.querySelectorAll('.reveal').forEach(el => {
         revealObserver.observe(el);
     });
+
+    // 카드를 새로 그렸으니 이미 찜한 항목은 ♥로 다시 표시 (클릭 처리는 common.js가 담당)
+    syncFavButtons();
 }
 
 // 계절 탭
