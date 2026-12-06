@@ -35,6 +35,13 @@ const FESTIVALS = [
         loc: '부산 강서구 낙동강 하구 일대',
         bannerColor: 'linear-gradient(135deg,#fef08a,#eab308)',
     },
+    {
+        name: '제주 들불 축제', region: '제주', season: '봄', period: '3월',
+        category: '문화', emoji: '🔥',
+        desc: '제주 새별오름에서 열리는 축제로, 봄철 오름에 불을 놓던 옛 목축 풍습에서 시작되었습니다. 산불·환경 우려로 실제 불놓기는 폐지되었고, 지금은 레이저와 미디어아트로 오름을 밝히는 \'디지털 불놓기\'로 그 전통을 이어가고 있습니다.',
+        loc: '제주 제주시 애월읍 새별오름',
+        bannerColor: 'linear-gradient(135deg,#fb923c,#dc2626)',
+    },
 
     // 여름
     {
@@ -57,13 +64,6 @@ const FESTIVALS = [
         desc: '화천 토고미 마을에서 열리는 전통 쪽배 타기 체험 축제입니다. 맑고 시원한 강물에서 직접 쪽배를 저어가는 특별한 경험과 함께 다양한 물놀이 프로그램이 마련됩니다.',
         loc: '강원 화천군 화천읍 토고미마을',
         bannerColor: 'linear-gradient(135deg,#34d399,#059669)',
-    },
-    {
-        name: '제주 들불 축제', region: '제주', season: '여름', period: '3월 (초봄·여름 전환)',
-        category: '문화', emoji: '🔥',
-        desc: '제주 새별오름에서 열리는 전통 목축문화 축제로, 오름에 불을 놓아 해충을 제거하는 전통 행사입니다. 화려한 불꽃의 장관이 연출되며 제주 고유의 문화를 체험할 수 있습니다.',
-        loc: '제주 제주시 애월읍 새별오름',
-        bannerColor: 'linear-gradient(135deg,#fb923c,#dc2626)',
     },
 
     // 가을
