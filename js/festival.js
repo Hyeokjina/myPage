@@ -245,4 +245,20 @@ clearBtn.addEventListener('click', () => {
     renderCards();
 });
 
-renderCards();
+// 오늘 날짜로 현재 계절 구하기 (3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울)
+function getCurrentSeason() {
+    const month = new Date().getMonth() + 1; // getMonth()는 0(1월)~11(12월)이라 +1
+    if (month >= 3 && month <= 5) return '봄';
+    if (month >= 6 && month <= 8) return '여름';
+    if (month >= 9 && month <= 11) return '가을';
+    return '겨울';
+}
+
+// 첫 화면은 지금 계절 탭이 선택된 상태로 시작
+// 탭을 직접 클릭한 것처럼 처리해서 active 표시·필터·카드 그리기를 위 계절 탭 로직에 맡김
+const currentSeasonTab = document.querySelector(`.stab[data-season="${getCurrentSeason()}"]`);
+if (currentSeasonTab) {
+    currentSeasonTab.click();
+} else {
+    renderCards();
+}
