@@ -79,7 +79,7 @@ header {
     transition: background 0.3s, box-shadow 0.3s;
 }
 
-/* 다크토글·즐겨찾기·스탬프를 묶는 헤더 오른쪽 그룹 */
+/* 다크토글·즐겨찾기를 묶는 헤더 오른쪽 그룹 */
 .header-actions {
     display: flex;
     align-items: center;
@@ -318,7 +318,11 @@ body.dark .fav-count .badge { box-shadow: 0 2px 8px rgba(var(--danger-rgb),0.55)
     transition: background 0.18s ease;
 }
 .modal-list li:hover { background: #eef2f6; }
-.modal-list li span { font-weight: 600; flex-grow: 1; font-size: 0.95em; }
+.modal-list li .fav-item-label { font-weight: 600; flex-grow: 1; font-size: 0.95em; color: inherit; text-decoration: none; }
+/* 링크인 항목은 눌러서 이동할 수 있다는 걸 알 수 있도록 오른쪽에 화살표 + 마우스 올리면 색 변경 */
+.modal-list li a.fav-item-label::after { content: ' →'; opacity: 0.4; }
+.modal-list li a.fav-item-label:hover { color: var(--brand); }
+.modal-list li a.fav-item-label:hover::after { opacity: 1; }
 .modal-list li button {
     width: 26px; height: 26px;
     display: flex;

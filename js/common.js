@@ -272,16 +272,30 @@ document.addEventListener('keydown', e => {
     if (nav?.classList.contains('open')) toggleNav();
 });
 
-// 즐겨찾기(찜) 공통 로직 — index.html, lodging.html, 지역 상세 페이지 공통
+// 즐겨찾기(찜) 공통 로직 — 하트 버튼이 있는 모든 페이지 공통
 // (버튼은 페이지마다 다르게 만들어지지만, 저장·배지·모달 동작은 이 한 곳에서만 처리)
+// 저장 형식: [{ name: '경복궁', href: 'seoul.html' }, ...]
+//   name = 찜한 항목 이름, href = 목록에서 눌렀을 때 이동할 페이지
 const FAV_KEY = 'incheon_favorites';
 
 function getFavs() {
-    return readJSON(FAV_KEY, []);
+    // 예전 버전은 이름 문자열만 저장했음(['경복궁', ...]) → 객체 형태로 바꿔서 읽기
+    // 이동할 페이지를 모르는 예전 항목은 href를 null로 두고, 해당 페이지를 다시 방문하면 syncFavButtons가 채워줌
+    return readJSON(FAV_KEY, []).map(f => typeof f === 'string' ? { name: f, href: null } : f);
 }
 
 function saveFavs(favs) {
     writeJSON(FAV_KEY, favs);
+}
+
+function isFav(favs, name) {
+    return favs.some(f => f.name === name);
+}
+
+// 하트 버튼을 눌렀을 때 저장할 이동 주소 정하기
+// 홈처럼 카드 자체가 다른 페이지로 가는 링크(data-href)면 그 주소, 아니면 지금 보고 있는 페이지
+function getFavHref(btn) {
+    return btn.closest('[data-href]')?.dataset.href || currentFile;
 }
 
 function updateFavBadge() {
@@ -291,26 +305,37 @@ function updateFavBadge() {
 
 function syncFavButtons() {
     const favs = getFavs();
+    let filledHref = false;
     document.querySelectorAll('.fav-btn').forEach(btn => {
         const name = btn.dataset.name;
         if (!name) return;
-        const active = favs.includes(name);
+        const fav = favs.find(f => f.name === name);
+        const active = !!fav;
         btn.textContent = active ? '♥' : '♡';
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-label', active ? '찜 취소' : '찜하기');
+        // 예전 형식이라 이동 주소가 없던 항목 → 지금 이 페이지에서 버튼을 찾았으니 주소를 채워 넣음
+        if (fav && !fav.href) {
+            fav.href = getFavHref(btn);
+            filledHref = true;
+        }
     });
+    if (filledHref) writeJSON(FAV_KEY, favs, true);
 }
 
-function toggleFav(name) {
+function toggleFav(btn) {
+    const name = btn.dataset.name;
     let favs = getFavs();
-    favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
+    favs = isFav(favs, name)
+        ? favs.filter(f => f.name !== name)
+        : [...favs, { name, href: getFavHref(btn) }];
     saveFavs(favs);
     updateFavBadge();
     syncFavButtons();
 }
 
 function removeFav(name) {
-    saveFavs(getFavs().filter(f => f !== name));
+    saveFavs(getFavs().filter(f => f.name !== name));
     updateFavBadge();
     syncFavButtons();
     openFavModal();
@@ -327,15 +352,24 @@ function openFavModal() {
         empty.style.display = 'block';
     } else {
         empty.style.display = 'none';
-        favs.forEach(name => {
+        favs.forEach(({ name, href }) => {
             const li = document.createElement('li');
-            const span = document.createElement('span');
-            span.textContent = `♥ ${name}`;
+            // 이동할 페이지를 알면 링크로, 모르면(예전 데이터) 그냥 글자로 표시
+            const label = document.createElement(href ? 'a' : 'span');
+            label.className = 'fav-item-label';
+            label.textContent = `♥ ${name}`;
+            if (href) {
+                label.href = href;
+                label.title = '이 페이지로 이동';
+                // 같은 페이지 안의 #위치로 가는 경우엔 페이지가 바뀌지 않아 모달이 남으므로 직접 닫아줌
+                label.addEventListener('click', closeFavModal);
+            }
             const delBtn = document.createElement('button');
             delBtn.textContent = '✕';
             delBtn.title = '삭제';
+            delBtn.setAttribute('aria-label', `${name} 즐겨찾기 삭제`);
             delBtn.addEventListener('click', () => removeFav(name));
-            li.appendChild(span);
+            li.appendChild(label);
             li.appendChild(delBtn);
             list.appendChild(li);
         });
@@ -356,7 +390,7 @@ document.addEventListener('click', e => {
     const btn = e.target.closest('.fav-btn');
     if (!btn?.dataset.name) return;
     e.stopPropagation();
-    toggleFav(btn.dataset.name);
+    toggleFav(btn);
 });
 
 document.querySelector('.fav-count')?.addEventListener('click', openFavModal);
