@@ -521,6 +521,87 @@ document.querySelectorAll('.footer-year').forEach(el => {
         ?.setAttribute('aria-label', '주요 메뉴');
 })();
 
+// PC ↔ 모바일 화면 전환 버튼 (푸터의 데모 안내 문구 아래에 동적 삽입)
+// - 넓은 화면(PC):   휴대폰 크기 미리보기 창(iframe)을 띄워서 모바일 레이아웃 확인
+// - 좁은 화면(휴대폰): viewport 폭을 PC 크기로 바꿔 PC 레이아웃 보기 / 다시 원래대로
+(function initViewSwitch() {
+    // 미리보기 창(iframe) 안에서 열린 페이지에는 버튼을 만들지 않음 (창 안에 창이 또 뜨는 것 방지)
+    if (window.self !== window.top) return;
+
+    const footer = document.querySelector('footer');
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (!footer || !viewport) return;
+
+    const VIEW_KEY = 'view_mode';          // 휴대폰에서 'pc' 모드를 골랐는지 기억 (페이지를 옮겨도 유지)
+    const MOBILE_VIEWPORT = viewport.content;
+    const PC_VIEWPORT = 'width=1280';      // 980px 반응형 기준점보다 넓게 → PC 레이아웃이 적용됨
+    const PREVIEW_WIDTH = 390;             // 미리보기 창 폭 (아이폰 14 기준)
+
+    if (localStorage.getItem(VIEW_KEY) === 'pc') viewport.content = PC_VIEWPORT;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'view-switch-btn';
+    footer.appendChild(btn);
+
+    // 지금 상태에 맞는 버튼 글자 정하기
+    function updateLabel() {
+        if (localStorage.getItem(VIEW_KEY) === 'pc') {
+            btn.textContent = '📱 모바일 화면으로 돌아가기';
+        } else if (window.matchMedia('(max-width: 980px)').matches) {
+            btn.textContent = '🖥️ PC 화면으로 보기';
+        } else {
+            btn.textContent = '📱 모바일 화면 미리보기';
+        }
+    }
+    updateLabel();
+
+    btn.addEventListener('click', () => {
+        if (localStorage.getItem(VIEW_KEY) === 'pc') {
+            // 휴대폰: PC 모드 → 원래 모바일 화면
+            localStorage.removeItem(VIEW_KEY);
+            viewport.content = MOBILE_VIEWPORT;
+        } else if (window.matchMedia('(max-width: 980px)').matches) {
+            // 휴대폰: 모바일 화면 → PC 모드
+            localStorage.setItem(VIEW_KEY, 'pc');
+            viewport.content = PC_VIEWPORT;
+        } else {
+            // PC: 모바일 미리보기 창 열기
+            openMobilePreview();
+            return;
+        }
+        updateLabel();
+    });
+
+    function openMobilePreview() {
+        const overlay = document.createElement('div');
+        overlay.className = 'view-preview-overlay';
+        overlay.innerHTML = `
+            <div class="view-preview-frame">
+                <button type="button" class="view-preview-close">✕ 미리보기 닫기</button>
+                <iframe title="모바일 화면 미리보기" style="width:${PREVIEW_WIDTH}px"></iframe>
+            </div>`;
+        // 지금 보고 있는 페이지를 휴대폰 폭의 창 안에서 그대로 다시 열기
+        overlay.querySelector('iframe').src = location.href;
+        document.body.appendChild(overlay);
+        document.body.style.overflow = 'hidden';
+
+        const closeBtn = overlay.querySelector('.view-preview-close');
+        function close() {
+            overlay.remove();
+            document.body.style.overflow = '';
+            document.removeEventListener('keydown', onKey);
+            btn.focus();
+        }
+        function onKey(e) { if (e.key === 'Escape') close(); }
+
+        closeBtn.addEventListener('click', close);
+        overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+        document.addEventListener('keydown', onKey);
+        closeBtn.focus();
+    }
+})();
+
 // 서비스워커 등록 — 설치(PWA)와 오프라인 캐싱을 담당하는 sw.js를 연결
 // 페이지 로드가 다 끝난 뒤에 등록해서 초기 렌더링을 방해하지 않게 함
 // file://로 직접 열면 등록이 항상 실패하니, 로컬 서버(http://)로 띄워서 테스트해야 함

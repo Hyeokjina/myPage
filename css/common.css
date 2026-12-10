@@ -152,6 +152,56 @@ footer .social-icons img {
 footer .social-icons img:hover { opacity: 1; transform: scale(1.15); }
 footer p { color: rgba(255,255,255,0.55); font-size: 0.92em; }
 
+/* PC ↔ 모바일 화면 전환 버튼 (common.js에서 푸터에 동적 삽입) */
+.view-switch-btn {
+    margin-top: 12px;
+    padding: 8px 16px;
+    background: transparent;
+    color: rgba(255,255,255,0.75);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 100px;
+    font-size: 0.9em;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.view-switch-btn:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.6); }
+
+/* 모바일 미리보기 창 (PC에서만 사용) */
+.view-preview-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.view-preview-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+.view-preview-frame iframe {
+    height: min(844px, 85vh);   /* 아이폰 14 화면 높이, 모니터가 작으면 화면의 85%까지만 */
+    border: 10px solid #111;    /* 휴대폰 테두리 느낌 */
+    border-radius: 36px;
+    background: #fff;
+    box-sizing: content-box;    /* 테두리를 빼고도 안쪽 폭이 390px 그대로 유지되도록 */
+}
+.view-preview-close {
+    padding: 8px 14px;
+    background: #fff;
+    color: #111;
+    border: none;
+    border-radius: 100px;
+    font-size: 0.88em;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
 /* 다크 모드 토글 */
 .dark-toggle {
     background: #f0f4f8;
