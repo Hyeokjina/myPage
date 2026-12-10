@@ -173,6 +173,11 @@
     gap: 3px;
     white-space: nowrap;
     padding-top: 4px;
+    /* <button>으로 만든 more-btn(기록 지우기)에 붙는 브라우저 기본 테두리·배경 제거 — <a>에는 영향 없음 */
+    background: none;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
 }
 .more-btn::after { content: '→'; transition: transform 0.18s; }
 .more-btn:hover { color: #0B8CAA; }
@@ -207,10 +212,17 @@ body.dark .section-subtitle { color: #5a7a8a; }
 .places li:focus, .lodging li:focus { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* 카드 이미지 + 호버 오버레이 */
+/* 사진을 둥근 모서리로 — 아래 .places li div 규칙의 padding이 사진 틀(div)에도 적용돼
+   각진 사진이 카드 안에 떠 있는 것처럼 보이던 문제를 padding 대신 margin + border-radius로 해결
+   (overflow: hidden이 둥근 틀 밖을 잘라내서, 호버 시 사진이 확대돼도 모서리가 둥글게 유지됨) */
 .places li .card-img-wrap,
 .lodging li .card-img-wrap {
     position: relative;
     overflow: hidden;
+    padding: 0;
+    margin: 16px 16px 0;  /* 원래 padding과 같은 16px → 아래 글자와 왼쪽 줄이 맞음 */
+    border-radius: 12px;
+    flex-grow: 0;
 }
 .places li img {
     width: 100%;
