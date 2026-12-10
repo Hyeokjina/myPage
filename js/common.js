@@ -243,6 +243,48 @@ function initFilterGroup(containerSelector, itemSelector, onSelect) {
     });
 }
 
+// 페이지네이션 공통 로직 — reviews.js / lodging.js 공용
+// container : 페이지 버튼을 넣을 요소 (<nav class="pagination">)
+// current   : 지금 페이지 번호 (1부터), total : 전체 페이지 수
+// onChange  : 페이지 버튼을 눌렀을 때 새 페이지 번호로 호출 — 목록 다시 그리기는 각 페이지가 담당
+// scrollTo  : 페이지를 바꾼 뒤 화면을 올려줄 목록 요소 (아래쪽에서 눌러도 새 목록의 처음부터 보이도록)
+function renderPagination(container, { current, total, onChange, scrollTo }) {
+    if (!container) return;
+    container.innerHTML = '';
+    if (total <= 1) return; // 한 페이지뿐이면 버튼 자체를 숨김
+
+    function go(page) {
+        onChange(page);
+        if (scrollTo) {
+            // 헤더가 화면 위에 고정(fixed)돼 있어 그 높이만큼 덜 올려야 목록 첫 줄이 헤더에 가려지지 않음
+            const headerH = document.querySelector('header')?.offsetHeight || 0;
+            const top = scrollTo.getBoundingClientRect().top + window.scrollY - headerH - 16;
+            window.scrollTo({ top, behavior: 'smooth' });
+        }
+        // 버튼이 새로 그려지며 키보드 포커스가 사라지므로, 새 현재 페이지 버튼으로 옮겨줌 (스크롤은 위에서 처리)
+        container.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+    }
+
+    function makeBtn(label, ariaLabel, page, disabled = false) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'page-btn';
+        btn.textContent = label;
+        btn.setAttribute('aria-label', ariaLabel);
+        btn.disabled = disabled;
+        if (page === current && label === String(page)) {
+            btn.classList.add('active');
+            btn.setAttribute('aria-current', 'page'); // 화면 읽기 프로그램에 "현재 페이지"라고 알려줌
+        }
+        btn.addEventListener('click', () => go(page));
+        container.appendChild(btn);
+    }
+
+    makeBtn('‹', '이전 페이지', current - 1, current === 1);
+    for (let i = 1; i <= total; i++) makeBtn(String(i), `${i}페이지`, i);
+    makeBtn('›', '다음 페이지', current + 1, current === total);
+}
+
 // 글자수 카운터 공통 로직 — contact.js, reviews.js 공용
 // maxlength 속성으로 입력 자체가 막혀있는 필드는 warnAtMax:true로 호출해 글자수 도달 즉시 경고 표시
 // (contact.js의 문의 내용은 maxlength가 없어 실제로 초과 입력이 가능하므로 기본값 false 사용)

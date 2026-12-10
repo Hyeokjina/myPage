@@ -282,7 +282,7 @@ function renderList() {
 
   if (filtered.length === 0) {
     emptyMsg.style.display = 'block';
-    renderPagination(0);
+    renderReviewPagination(0);
     return;
   }
   emptyMsg.style.display = 'none';
@@ -373,37 +373,18 @@ function renderList() {
     list.appendChild(li);
   });
 
-  renderPagination(totalPages);
+  renderReviewPagination(totalPages);
   renderRatingSummary();
 }
 
-function renderPagination(totalPages) {
-  const container = document.getElementById('pagination');
-  container.innerHTML = '';
-
-  if (totalPages <= 1) return;
-
-  const prev = document.createElement('button');
-  prev.className = 'page-btn';
-  prev.textContent = '‹';
-  prev.disabled = currentPage === 1;
-  prev.addEventListener('click', () => { currentPage--; renderList(); });
-  container.appendChild(prev);
-
-  for (let i = 1; i <= totalPages; i++) {
-    const btn = document.createElement('button');
-    btn.className = 'page-btn' + (i === currentPage ? ' active' : '');
-    btn.textContent = i;
-    btn.addEventListener('click', () => { currentPage = i; renderList(); });
-    container.appendChild(btn);
-  }
-
-  const next = document.createElement('button');
-  next.className = 'page-btn';
-  next.textContent = '›';
-  next.disabled = currentPage === totalPages;
-  next.addEventListener('click', () => { currentPage++; renderList(); });
-  container.appendChild(next);
+// 페이지 버튼 그리기는 common.js의 공통 renderPagination 사용
+function renderReviewPagination(totalPages) {
+  renderPagination(document.getElementById('pagination'), {
+    current: currentPage,
+    total: totalPages,
+    onChange: page => { currentPage = page; renderList(); },
+    scrollTo: document.getElementById('review-list'),
+  });
 }
 
 // 데이터 내보내기 / 가져오기

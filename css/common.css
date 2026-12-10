@@ -160,6 +160,63 @@ footer .social-icons img {
 footer .social-icons img:hover { opacity: 1; transform: scale(1.15); }
 footer p { color: rgba(255,255,255,0.55); font-size: 0.92em; }
 
+/* 페이지네이션 (reviews.html, lodging.html 공통 — common.js의 renderPagination이 버튼 생성) */
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid #e8edf2;
+  border-radius: 100px;
+  background: #fff;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+  font-family: inherit;
+  font-weight: 500;
+}
+
+.page-btn:hover {
+  border-color: var(--brand);
+  background: #EDF9FC;
+  color: var(--brand);
+}
+
+.page-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+
+.page-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+
+body.dark .page-btn {
+  background: #0A1628;
+  border-color: #444;
+  color: #ccc;
+}
+body.dark .page-btn:hover {
+  border-color: var(--brand);
+  background: #1a3a3a;
+}
+body.dark .page-btn.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
 /* PC ↔ 모바일 화면 전환 버튼 (common.js에서 푸터에 동적 삽입) */
 .view-switch-btn {
     margin-top: 12px;
