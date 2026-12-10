@@ -395,7 +395,7 @@ body.dark .cat-legend-item { color: #aaa; }
   .list-actions, .s-actions, .back-to-top,
   .hamburger, .dark-toggle, .cat-filter-bar,
   .cat-legend, .schedule-stats, .bottom-nav,
-  .drag-handle {
+  .drag-handle, .move-btns {
     display: none !important;
   }
 
@@ -1075,6 +1075,29 @@ body.dark .checklist-reset-btn:hover { color: var(--danger); }
 }
 .drag-handle:active { cursor: grabbing; }
 body.dark .drag-handle { color: #555; }
+
+/* ▲ ⠿ ▼ 순서 이동 묶음 — 휴대폰·키보드에서는 드래그 대신 ▲▼ 버튼으로 순서 변경 */
+.move-btns {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.move-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #bbb;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 6px 8px; /* 손가락으로 누르기 쉽도록 글자보다 넓은 터치 영역 */
+  border-radius: 6px;
+  transition: color 0.2s, background 0.2s;
+}
+.move-btn:hover:not(:disabled) { color: var(--brand); background: rgba(var(--brand-rgb),0.1); }
+.move-btn:disabled { opacity: 0.25; cursor: default; }
+body.dark .move-btn { color: #666; }
 
 /* 드래그 상태 */
 .schedule-card.dragging {

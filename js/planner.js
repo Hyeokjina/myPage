@@ -452,6 +452,22 @@ function deleteSchedule(id) {
   renderPlanList();
 }
 
+// ▲▼ 버튼으로 일정 순서 바꾸기 — 드래그가 안 되는 휴대폰(터치)·키보드 사용자용
+// 화면에서 바로 위/아래에 보이는 일정(neighborId)과 저장 배열 속 자리를 맞바꿈
+function swapSchedules(id, neighborId) {
+  const all = getSchedules();
+  const a = all.findIndex(s => s.id === id);
+  const b = all.findIndex(s => s.id === neighborId);
+  if (a === -1 || b === -1) return;
+  [all[a], all[b]] = [all[b], all[a]];
+  saveSchedules(all);
+  renderScheduleList();
+  renderPlanList();
+  // 다시 그리면 버튼이 새로 만들어져 포커스가 사라지므로, 키보드로 연속 이동할 수 있게 같은 일정의 버튼에 포커스 복원
+  const dir = b < a ? 'up' : 'down';
+  document.querySelector(`.schedule-card[data-id="${id}"] .move-btn[data-dir="${dir}"]`)?.focus();
+}
+
 function renderScheduleList() {
   const schedules = getSchedules();
   const list = document.getElementById('schedule-list');
@@ -503,7 +519,7 @@ function renderScheduleList() {
     headerLi.appendChild(span);
     list.appendChild(headerLi);
 
-    grouped[date].forEach(s => {
+    grouped[date].forEach((s, i, group) => {
     const dateObj = new Date(s.date + 'T00:00:00');
     const month = dateObj.toLocaleString('ko-KR', { month: 'short' });
     const day = dateObj.getDate();
@@ -589,7 +605,7 @@ function renderScheduleList() {
 
     // 카드 클릭 → 수정 모달 (버튼 클릭은 제외)
     li.addEventListener('click', ev => {
-      if (ev.target.closest('.s-actions')) return;
+      if (ev.target.closest('.s-actions, .move-btns')) return;
       openEditModal(s);
     });
 
@@ -597,6 +613,25 @@ function renderScheduleList() {
     dragHandle.className = 'drag-handle';
     dragHandle.textContent = '⠿';
     dragHandle.setAttribute('aria-hidden', 'true');
+
+    // ▲ 드래그 핸들 ▼ 를 세로로 묶음 — 같은 날짜 안에서 맨 위/맨 아래면 해당 버튼 비활성화
+    const moveBtns = document.createElement('div');
+    moveBtns.className = 'move-btns';
+    const prev = group[i - 1];
+    const next = group[i + 1];
+    [['up', '▲', '위로 이동', prev], ['down', '▼', '아래로 이동', next]].forEach(([dir, icon, label, neighbor]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'move-btn';
+      btn.dataset.dir = dir;
+      btn.textContent = icon;
+      btn.setAttribute('aria-label', `${s.place} ${label}`);
+      btn.title = label;
+      btn.disabled = !neighbor;
+      if (neighbor) btn.addEventListener('click', () => swapSchedules(s.id, neighbor.id));
+      moveBtns.appendChild(btn);
+      if (dir === 'up') moveBtns.appendChild(dragHandle);
+    });
 
     li.draggable = true;
     li.addEventListener('dragstart', e => {
@@ -629,7 +664,7 @@ function renderScheduleList() {
       renderPlanList();
     });
 
-    li.appendChild(dragHandle);
+    li.appendChild(moveBtns);
     li.appendChild(catBar);
     li.appendChild(dateBlock);
     li.appendChild(divider);
