@@ -131,6 +131,14 @@ header nav a.active {
     margin: 56px auto;
 }
 
+/* 구역 구분선 — 구역(.container)이 연달아 나올 때 두 번째 구역부터 위쪽에 얇은 회색 선
+   (첫 구역은 히어로 바로 아래라 선이 필요 없음)
+   회색을 반투명으로 써서 라이트·다크 모드 모두 별도 지정 없이 자연스럽게 보임 */
+.container + .container {
+    border-top: 1px solid rgba(128,128,128,0.2);
+    padding-top: 48px;
+}
+
 /* 푸터 */
 footer {
     background: var(--navy);
