@@ -680,6 +680,15 @@ body.dark .data-btn {
 }
 body.dark .data-btn:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
 
+/* 데이터 백업 안내 문구 (reviews.html, planner.html 공통) */
+.data-note {
+    margin: -8px 0 16px; /* 위 헤더의 아래 여백(20px)과 붙여 버튼 설명처럼 보이게 */
+    font-size: 13px;
+    color: #888;
+    line-height: 1.6;
+}
+.data-note strong { color: var(--brand); font-weight: 600; }
+
 /* 폼 행/그룹 공통 레이아웃 (reviews.html, planner.html 공통) */
 .form-row {
     display: flex;
