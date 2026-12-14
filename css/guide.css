@@ -63,6 +63,30 @@
     margin-top: 8px;
 }
 
+/* 다음 단계 링크 (짐 싸기 → 플래너, 예산 → 플래너·숙소·맛집) */
+.next-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+.next-step-link {
+    display: inline-block;
+    padding: 10px 16px;
+    border: 1.5px solid var(--brand);
+    border-radius: 999px;
+    font-size: 0.88em;
+    font-weight: 600;
+    color: var(--brand);
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+}
+.next-step-link:hover,
+.next-step-link:focus-visible {
+    background: var(--brand);
+    color: #fff;
+}
+
 /* 항목별 계산 결과 — .course-content span의 일반 회색 스타일보다 우선해야 해서 .course-content와 묶어 명시도를 높임 */
 .course-content .budget-amount {
     font-size: 0.92em;
@@ -103,6 +127,9 @@ body.dark .budget-unit { color: #7a94a8; }
 body.dark .budget-reset-btn { color: #7a94a8; }
 body.dark .budget-reset-btn:hover { background: rgba(var(--danger-rgb),0.18); color: #ff8787; }
 body.dark .budget-hint { color: #5a7a8a; }
+body.dark .next-step-link { border-color: #38bdf8; color: #38bdf8; }
+body.dark .next-step-link:hover,
+body.dark .next-step-link:focus-visible { background: #38bdf8; color: #0A1628; }
 body.dark .course-content .budget-amount { color: #38bdf8; }
 body.dark .budget-bar { background: #2a2a4a; }
 body.dark .budget-bar-lodging    { background: #c490e4; }
