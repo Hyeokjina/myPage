@@ -344,7 +344,14 @@ function renderList() {
     const isLiked = getLikedIds().includes(review.id);
     likeBtn.className = 'like-btn' + (isLiked ? ' liked' : '');
     likeBtn.setAttribute('aria-label', '좋아요');
-    likeBtn.innerHTML = `<span class="like-icon">${isLiked ? '♥' : '♡'}</span><span class="like-count">${review.likes || 0}</span>`;
+    // innerHTML 대신 textContent — 저장된 값은 가져오기 파일에서 올 수도 있어 HTML로 해석하지 않음
+    const likeIcon = document.createElement('span');
+    likeIcon.className = 'like-icon';
+    likeIcon.textContent = isLiked ? '♥' : '♡';
+    const likeCount = document.createElement('span');
+    likeCount.className = 'like-count';
+    likeCount.textContent = review.likes || 0;
+    likeBtn.append(likeIcon, likeCount);
     likeBtn.addEventListener('click', () => toggleLike(review.id));
 
     const editBtn = document.createElement('button');
@@ -401,6 +408,32 @@ function exportReviewsData() {
 
 document.getElementById('export-reviews-btn')?.addEventListener('click', exportReviewsData);
 
+// 가져오기 파일 검사 — 바깥에서 온 데이터라 후기 하나하나를 확인하고 정리한 뒤에만 저장
+// 형식이 틀린 후기는 버리고(null), 쓸 수 있는 후기는 필요한 칸만 올바른 형태로 다시 만듦
+const REVIEW_REGIONS = ['인천', '서울', '부산', '제주', '강원', '경주', '기타'];
+
+function cleanReview(r) {
+  if (!r || typeof r !== 'object') return null;
+  if (!Number.isFinite(r.id)) return null;                       // 수정·삭제·좋아요가 숫자 id로 찾음
+  if (typeof r.title !== 'string' || !r.title.trim()) return null;
+  if (typeof r.content !== 'string' || !r.content.trim()) return null;
+  const rating = Number(r.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null; // ★ 개수 계산에 쓰여 1~5만 허용
+
+  return {
+    id: r.id,
+    nickname: typeof r.nickname === 'string' && r.nickname.trim() ? r.nickname.slice(0, 15) : '익명',
+    region: REVIEW_REGIONS.includes(r.region) ? r.region : '기타',
+    rating,
+    title: r.title.slice(0, 50),       // 작성 폼의 maxlength와 같은 길이로 자름
+    content: r.content.slice(0, 500),
+    date: typeof r.date === 'string' ? r.date : '',
+    // 사진은 이 사이트에서 만든 data:image 형식만 허용 (외부 주소로 몰래 요청을 보내는 것 방지)
+    image: typeof r.image === 'string' && r.image.startsWith('data:image/') ? r.image : null,
+    likes: Number.isInteger(r.likes) && r.likes > 0 ? r.likes : 0,
+  };
+}
+
 document.getElementById('import-reviews-input')?.addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -415,9 +448,16 @@ document.getElementById('import-reviews-input')?.addEventListener('change', e =>
         showToast('올바른 후기 백업 파일이 아닙니다.');
         return;
       }
-      if (!confirm(`후기 ${reviews.length}건을 가져옵니다. 기존 데이터가 덮어씌워집니다. 계속할까요?`)) return;
-      saveReviews(reviews);
-      if (Array.isArray(likedIds)) saveLikedIds(likedIds);
+      const cleaned = reviews.map(cleanReview).filter(Boolean);
+      const skipped = reviews.length - cleaned.length;
+      if (cleaned.length === 0) {
+        showToast('가져올 수 있는 후기가 없습니다.');
+        return;
+      }
+      const skipNote = skipped ? `\n(형식이 맞지 않는 ${skipped}건은 제외돼요.)` : '';
+      if (!confirm(`후기 ${cleaned.length}건을 가져옵니다. 기존 데이터가 덮어씌워집니다. 계속할까요?${skipNote}`)) return;
+      saveReviews(cleaned);
+      if (Array.isArray(likedIds)) saveLikedIds(likedIds.filter(Number.isFinite));
       currentPage = 1;
       renderList();
       showToast('데이터를 성공적으로 가져왔습니다.');

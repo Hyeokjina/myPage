@@ -810,6 +810,55 @@ function exportPlannerData() {
 
 document.getElementById('export-plan-btn')?.addEventListener('click', exportPlannerData);
 
+// 가져오기 파일 검사 — 바깥에서 온 데이터라 플랜·일정·체크리스트를 하나하나 확인하고 정리한 뒤에만 저장
+// 형식이 틀린 항목은 버리고(null), 쓸 수 있는 항목은 필요한 칸만 올바른 형태로 다시 만듦
+const SCHEDULE_CATEGORIES = ['관광', '식사', '숙박', '교통', '쇼핑', '기타'];
+const isDateText = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); // date input 형식 YYYY-MM-DD
+const textOrEmpty = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+function cleanPlan(p) {
+  if (!p || typeof p !== 'object' || !Number.isFinite(p.id)) return null;
+  if (typeof p.name !== 'string' || !p.name.trim()) return null;
+  if (!isDateText(p.start) || !isDateText(p.end) || p.start > p.end) return null;
+  return { id: p.id, name: p.name.slice(0, 30), start: p.start, end: p.end };
+}
+
+function cleanSchedule(s) {
+  if (!s || typeof s !== 'object' || !Number.isFinite(s.id)) return null;
+  if (!isDateText(s.date)) return null;
+  if (typeof s.place !== 'string' || !s.place.trim()) return null;
+  return {
+    id: s.id,
+    date: s.date,
+    time: typeof s.time === 'string' && /^\d{2}:\d{2}$/.test(s.time) ? s.time : '',
+    place: s.place.slice(0, 30),
+    memo: textOrEmpty(s.memo, 80),
+    category: SCHEDULE_CATEGORIES.includes(s.category) ? s.category : '기타',
+    done: s.done === true,
+  };
+}
+
+function cleanChecklistItem(i) {
+  if (!i || typeof i !== 'object' || !Number.isFinite(i.id)) return null;
+  if (typeof i.text !== 'string' || !i.text.trim()) return null;
+  return {
+    id: i.id,
+    text: i.text.slice(0, 30),
+    checked: i.checked === true,
+    category: typeof i.category === 'string' && i.category ? i.category.slice(0, 30) : '직접 추가',
+  };
+}
+
+// 플랜 id별로 묶인 객체({ 플랜id: [항목, ...] })를 정리 — 남아 있는 플랜의 것만 남김
+function cleanByPlan(obj, planIds, cleanItem) {
+  const result = {};
+  if (!obj || typeof obj !== 'object') return result;
+  planIds.forEach(id => {
+    if (Array.isArray(obj[id])) result[id] = obj[id].map(cleanItem).filter(Boolean);
+  });
+  return result;
+}
+
 document.getElementById('import-plan-input')?.addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -817,16 +866,25 @@ document.getElementById('import-plan-input')?.addEventListener('change', e => {
   reader.onload = ev => {
     try {
       const data = JSON.parse(ev.target.result);
-      if (!Array.isArray(data.plans) || typeof data.schedules !== 'object') {
+      if (!data || !Array.isArray(data.plans) || !data.schedules || typeof data.schedules !== 'object') {
         showToast('올바른 플래너 백업 파일이 아닙니다.');
         return;
       }
-      if (!confirm(`플랜 ${data.plans.length}개를 가져옵니다. 기존 데이터가 덮어씌워집니다. 계속할까요?`)) return;
-      savePlans(data.plans);
-      if (!writeJSON(SCHEDULES_KEY, data.schedules)) return;
-      if (data.checklists && typeof data.checklists === 'object') {
-        writeJSON(CHECKLISTS_KEY, data.checklists);
+      const plans = data.plans.map(cleanPlan).filter(Boolean);
+      const skipped = data.plans.length - plans.length;
+      if (plans.length === 0) {
+        showToast('가져올 수 있는 플랜이 없습니다.');
+        return;
       }
+      const planIds = plans.map(p => String(p.id)); // 객체의 키는 항상 문자열
+      const schedules = cleanByPlan(data.schedules, planIds, cleanSchedule);
+      const checklists = cleanByPlan(data.checklists, planIds, cleanChecklistItem);
+
+      const skipNote = skipped ? `\n(형식이 맞지 않는 플랜 ${skipped}개는 제외돼요.)` : '';
+      if (!confirm(`플랜 ${plans.length}개를 가져옵니다. 기존 데이터가 덮어씌워집니다. 계속할까요?${skipNote}`)) return;
+      savePlans(plans);
+      if (!writeJSON(SCHEDULES_KEY, schedules)) return;
+      writeJSON(CHECKLISTS_KEY, checklists);
       localStorage.removeItem('active_plan_id');
       document.getElementById('schedule-section').style.display = 'none';
       document.getElementById('list-section').style.display = 'none';
