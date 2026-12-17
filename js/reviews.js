@@ -57,7 +57,12 @@ bindCharCounter(document.getElementById('title'), document.getElementById('title
 bindCharCounter(document.getElementById('content'), document.getElementById('content-counter'), 500, { warnAtMax: true });
 
 // 이미지 첨부
-const MAX_IMG_BYTES = 1 * 1024 * 1024; // 1MB
+// 원본은 10MB까지 받고, 저장할 때는 canvas로 줄여서 보통 100KB 안팎으로 만듦
+// (localStorage는 보통 5MB뿐이라 원본을 그대로 저장하면 사진 후기 몇 개면 가득 참)
+const MAX_IMG_BYTES = 10 * 1024 * 1024; // 원본 최대 10MB
+const ALLOWED_IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMG_SIDE = 800;   // 긴 변 최대 800px — 후기 카드에서 보기엔 충분한 크기
+const IMG_QUALITY = 0.8;    // JPEG 화질(0~1) — 0.8이면 눈으로 차이가 거의 없음
 let pendingImageBase64 = null;
 
 const imgInput = document.getElementById('img-input');
@@ -76,26 +81,62 @@ function clearImage() {
   imgError.style.display = 'none';
 }
 
-imgInput.addEventListener('change', () => {
+function showImageError(msg) {
+  imgError.textContent = msg;
+  imgError.style.display = 'block';
+  imgInput.value = '';
+}
+
+// 사진을 긴 변 MAX_IMG_SIDE 이하로 줄이고 JPEG data URL로 바꿈
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file); // 파일을 임시 주소로 만들어 <img>에 읽힘
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, MAX_IMG_SIDE / Math.max(img.width, img.height)); // 작은 사진은 키우지 않음
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; // JPEG엔 투명이 없어서 PNG의 투명한 부분이 검게 나오지 않도록 흰 바탕을 먼저 칠함
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', IMG_QUALITY));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('이미지를 읽을 수 없음'));
+    };
+    img.src = url;
+  });
+}
+
+imgInput.addEventListener('change', async () => {
   const file = imgInput.files[0];
   if (!file) return;
 
+  // accept 속성은 파일 선택 창의 기본 필터일 뿐이라 "모든 파일"로 바꾸면 우회됨 → 여기서 한 번 더 확인
+  if (!ALLOWED_IMG_TYPES.includes(file.type)) {
+    showImageError('JPG, PNG, WEBP 사진만 첨부할 수 있습니다.');
+    return;
+  }
   if (file.size > MAX_IMG_BYTES) {
-    imgError.textContent = '파일 크기가 1MB를 초과합니다.';
-    imgError.style.display = 'block';
-    imgInput.value = '';
+    showImageError('파일 크기가 10MB를 초과합니다.');
     return;
   }
   imgError.style.display = 'none';
 
-  const reader = new FileReader();
-  reader.onload = ev => {
-    pendingImageBase64 = ev.target.result;
-    imgPreview.src = pendingImageBase64;
-    imgPreviewWrap.style.display = 'block';
-    imgUploadText.textContent = '📷 ' + file.name;
-  };
-  reader.readAsDataURL(file);
+  try {
+    pendingImageBase64 = await resizeImage(file);
+  } catch {
+    // 확장자만 .jpg로 바꾼 가짜 이미지처럼 실제로 그릴 수 없는 파일
+    showImageError('사진 파일을 읽을 수 없습니다. 다른 사진을 골라주세요.');
+    return;
+  }
+  imgPreview.src = pendingImageBase64;
+  imgPreviewWrap.style.display = 'block';
+  imgUploadText.textContent = '📷 ' + file.name;
 });
 
 document.getElementById('img-remove-btn').addEventListener('click', clearImage);
