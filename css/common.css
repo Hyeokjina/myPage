@@ -659,6 +659,35 @@ body.dark .share-btn:hover { background: #0A2535; border-color: var(--brand); co
 /* 이미지 hover 시 커서 */
 .card-img-wrap img, .lodging-img-wrap img { cursor: zoom-in; }
 
+/* 사진 확대 아이콘 — 사진을 누르면 크게 볼 수 있다는 걸 알려주는 표시.
+   마우스 커서(zoom-in)는 휴대폰에서 안 보여서 오른쪽 아래에 🔍를 항상 띄움.
+   ::after는 HTML을 건드리지 않고 CSS만으로 덧붙이는 장식 → 대상 페이지 HTML·JS 수정 불필요.
+   pointer-events: none이라 아이콘을 눌러도 아래 사진이 눌린 것으로 처리돼 라이트박스가 열림 */
+.card-img-wrap::after,
+.lodging-img-wrap::after {
+    content: '🔍';
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    background: rgba(255,255,255,0.85);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    pointer-events: none;
+    z-index: 1;
+}
+/* 사진을 못 불러온 경우엔 확대가 안 되므로 표시도 숨김
+   (메인: 대체 아이콘 /icon/으로 바뀜, 숙소: 사진을 숨기고 이모지 배너를 보여줌) */
+.card-img-wrap:has(img[src*="/icon/"])::after,
+.lodging-img-wrap:has(img[style*="display: none"])::after { display: none; }
+body.dark .card-img-wrap::after,
+body.dark .lodging-img-wrap::after { background: rgba(15,32,53,0.85); }
+
 /* 데이터 내보내기/가져오기 버튼 (reviews.html, planner.html 공통) */
 .data-btn {
     padding: 7px 13px;
