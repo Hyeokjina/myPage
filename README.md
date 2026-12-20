@@ -159,6 +159,8 @@ mypage/
 │   ├── reviews.js
 │   ├── planner.js
 │   └── contact.js
+├── docs/
+│   └── admin/           # 관리자 모드 계획(plan.md)·진행 기록(progress.md)
 ├── images/              # 여행지 이미지
 └── icon/                # 로고(bridge.png 512px, bridge-192.png 192px — PWA 아이콘 겸용), SNS, 검색 아이콘
 ```
