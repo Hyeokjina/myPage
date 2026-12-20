@@ -53,14 +53,78 @@
 4. **데이터를 DB 테이블처럼 나눈다.**
    항목마다 고유 `id`(문자열)를 두고, 지역에 속한 항목은 `regionId`로 연결한다.
 
-### 데이터 모델 (초안 — 1단계에서 확정)
-```
-regions      { id, name, emoji, image, summary, infoCards[], history[], courses[] }
-attractions  { id, regionId, title, emoji, bannerColor, short, desc, info[] }
-lodgings     { id, regionId, name, image, tag, rating, desc, amenities[], priceOriginal, priceSale }
-foods        { id, regionId, name, category, menu, desc, loc, emoji }
-festivals    { id, regionId, name, season, period, category, emoji, desc, loc, bannerColor }
-```
+### 데이터 모델 (1단계에서 확정 — 2026-12-20)
+
+공통 규칙
+- 모든 항목은 문자열 `id`를 가진다. 기존 항목은 읽기 쉬운 id(`seoul`, `gyeongbok`), 새로 추가한 항목은 자동 생성 id(`lodgings-mxvx-k23z`)
+- 지역에 속한 항목은 지역 이름('서울') 대신 `regionId`('seoul')로 연결한다 → 지역 이름을 바꿔도 연결이 끊기지 않음
+- 할인율처럼 **다른 칸으로 계산할 수 있는 값은 저장하지 않는다** (화면에서 계산)
+
+#### regions (지역) — 기존: `seoul.html` 등 5개 HTML + `regions.html` 카드
+| 칸 | 형식 | 예시 | 지금 위치 |
+|---|---|---|---|
+| id | 문자열 | `'seoul'` | 파일 이름 |
+| name | 문자열 | `'서울'` | `<h1>` |
+| fixedPage | 문자열/없음 | `'about.html'` (인천만) | — |
+| tag | 문자열 | `'대한민국 수도'` | 히어로·카드 태그 |
+| tagline | 문자열 | `'600년 역사와 현대가 공존하는 도시'` | 히어로 문구 |
+| summary | 문자열 | `'경복궁·남산타워·명동·홍대까지…'` | 인기 지역 카드 설명 |
+| image | 문자열 | `'./images/seoul.png'` | 히어로·카드 사진 |
+| emoji, bannerColor | 문자열 | `'🏙️'`, `'linear-gradient(…)'` | 사진이 없을 때 배너 |
+| themes | 문자열[] | `['역사·문화', '도시·쇼핑']` | 인기 지역 필터 |
+| keywords | 문자열[] | `['🏯 고궁', '🛍️ 쇼핑']` | 인기 지역 카드 태그 |
+| metaDescription | 문자열 | 검색엔진용 설명 | `<meta name="description">` |
+| overview | 문자열[] | 문단 목록 | 소개 |
+| infoCards | {icon, label, value}[] | `{icon:'👥', label:'인구', value:'약 1,000만 명'}` | 소개 정보 카드 |
+| history | 문자열[] | 문단 목록 | 역사 |
+| courses | {day, title, route}[] | `{day:'Day 1', title:'고궁 & 전통문화', route:'경복궁 → …'}` | 추천 코스 |
+| dishes | {emoji, name, place}[] | `{emoji:'🥩', name:'삼겹살', place:'신촌·홍대 골목 고기집'}` | 추천 음식 |
+
+> 인천은 `fixedPage: 'about.html'`만 두고 나머지 페이지 내용 칸은 비운다. 숙소·맛집·축제가 `regionId: 'incheon'`으로 연결되기 위해 목록에는 있어야 한다.
+
+#### attractions (관광지) — 기존: 지역 HTML의 카드 + `region-detail.js`의 `detailData`
+| 칸 | 형식 | 예시 |
+|---|---|---|
+| id | 문자열 | `'gyeongbok'` |
+| regionId | 문자열 | `'seoul'` |
+| title | 문자열 | `'경복궁'` |
+| emoji, bannerColor | 문자열 | `'🏯'`, `'blue'` (CSS `banner-blue`) |
+| short | 문자열 | 카드에 보이는 짧은 설명 |
+| desc | 문자열 | 상세 모달의 긴 설명 |
+| info | 문자열[] | `['📍 위치: …', '🕐 운영: …']` |
+
+#### lodgings (숙소) — 기존: `lodging.html` 카드 **20개**
+| 칸 | 형식 | 예시 |
+|---|---|---|
+| id | 문자열 | `'songdo-view'` |
+| regionId | 문자열 | `'incheon'` |
+| name | 문자열 | `'송도 뷰 호텔'` |
+| image | 문자열 | `'./images/lo1.png'` (업로드 시 `data:image/…`) |
+| emoji, bannerColor | 문자열 | 사진이 없을 때 배너 |
+| tag | 문자열/없음 | `'오늘특가'`, `'한정특가'`, `'얼리버드'` |
+| rating | 숫자 | `4.2` |
+| desc | 문자열 | 카드 설명 |
+| amenities | 문자열[] | `['🅿️ 주차', '🍳 조식']` |
+| priceOriginal, priceSale | 숫자 | `150000`, `99000` (할인율은 계산) |
+
+#### foods (맛집) — 기존: `food.js`의 `FOODS` 23개
+`{ id, regionId, name, category, menu, desc, loc, emoji }` — 지금 칸에 `id`를 더하고 `region`을 `regionId`로 바꾼다
+
+#### festivals (축제) — 기존: `festival.js`의 `FESTIVALS` 20개
+`{ id, regionId, name, season, period, category, emoji, desc, loc, bannerColor }` — 위와 같음
+
+### AdminStore 함수 (`js/admin-store.js`)
+| 함수 | 하는 일 |
+|---|---|
+| `await AdminStore.list(컬렉션)` | 전체 목록 |
+| `await AdminStore.get(컬렉션, id)` | 하나 찾기 (없으면 `null`) |
+| `await AdminStore.create(컬렉션, 항목)` | 추가 (id 자동 생성 또는 중복 검사) → 만든 항목 |
+| `await AdminStore.update(컬렉션, id, 바꿀칸)` | 수정 (id는 못 바꿈) → 수정된 항목 |
+| `await AdminStore.remove(컬렉션, id)` | 삭제 |
+| `await AdminStore.reset(컬렉션)` | 이 브라우저의 수정 내용을 지우고 원본으로 |
+| `await AdminStore.isModified(컬렉션)` | 이 브라우저에서 수정한 적 있는지 |
+
+실패하면(없는 항목, 중복 id, 저장 공간 부족) `Error`를 던진다 → 화면에서 `try/catch`로 안내.
 
 ### 파일 구조 (예정)
 ```
@@ -100,7 +164,7 @@ region.html             # 지역 템플릿 페이지 (region.html?id=seoul)
 ### 2부: 숙소
 | 단계 | 내용 |
 |---|---|
-| 3 | 숙소 40개를 `lodging.html`에서 `js/data/lodgings.js`로 옮기기 (**화면 동일**) |
+| 3 | 숙소 20개를 `lodging.html`에서 `js/data/lodgings.js`로 옮기기 (**화면 동일**) |
 | 4 | 숙소 추가·수정·삭제 (입력 창, 값 검사, 사진 업로드) |
 
 ### 3부: 지역

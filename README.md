@@ -148,6 +148,7 @@ mypage/
 │   └── contact.css
 ├── js/
 │   ├── common.js        # 공통 동작 (다크모드, 네비, 즐겨찾기, 라이트박스, 최근 본 여행지, 필터 버튼, 페이지네이션, 글자수 카운터, localStorage 헬퍼, 서비스워커 등록 등)
+│   ├── admin-store.js   # 관리자 콘텐츠 데이터 읽기·추가·수정·삭제 (서버 전환 시 이 파일만 교체)
 │   ├── index.js
 │   ├── about.js
 │   ├── guide.js
