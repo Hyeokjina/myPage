@@ -152,6 +152,16 @@ body.dark #lodging-sort:hover { border-color: var(--brand); color: var(--brand);
     padding: 3px 10px;
     border-radius: 100px;
 }
+/* 지역마다 배지 색 — 예전엔 카드마다 style로 적었던 색을 지역 기준으로 한 곳에 모음
+   목록에 없는 지역(관리자가 새로 추가한 지역)은 위의 기본색(--brand) — 인천도 기본색 */
+.lodging-region-badge[data-region="seoul"]    { background: #7c3aed; }
+.lodging-region-badge[data-region="busan"]    { background: #ea580c; }
+.lodging-region-badge[data-region="jeju"]     { background: #059669; }
+.lodging-region-badge[data-region="gangwon"]  { background: #d97706; }
+.lodging-region-badge[data-region="gyeongju"] { background: #b45309; }
+
+/* 사진 확대 아이콘(🔍, common.css)은 보통 오른쪽 아래인데, 숙소 카드는 그 자리에 찜 버튼이 있어서 왼쪽 아래로 */
+.lodging-img-wrap::after { right: auto; left: 10px; }
 
 /* 카드 내용 */
 .lodging-card-content { padding: 16px 18px 18px; flex-grow: 1; display: flex; flex-direction: column; gap: 6px; }

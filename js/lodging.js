@@ -1,16 +1,109 @@
+// 숙소 페이지 — 카드를 HTML에 직접 쓰지 않고 데이터(js/data/lodgings.js)를 받아 JS로 그림
+// 데이터는 반드시 AdminStore로 받음 → 관리자가 수정한 내용도 반영되고, 나중에 서버로 바꿔도 이 파일은 그대로
+// 흐름: 데이터 받기 → 카드 만들기(처음 한 번) → 정렬 → 필터 → 페이지 자르기
+
 const grid = document.getElementById('lodging-grid');
 const emptyMsg = document.getElementById('lodging-empty');
 const sortSelect = document.getElementById('lodging-sort');
+const paginationEl = document.getElementById('lodging-pagination');
+
+const PAGE_SIZE = 12; // 한 페이지에 보여줄 숙소 수 — 12는 4·3·2·1열 어느 화면 폭에서도 마지막 줄이 꽉 차는 수
+let currentPage = 1;
 
 let activeRegion = '전체';
 let activePrice = '전체';
 let activeSort = 'default';
 
-// 초기 HTML 순서를 기억해 "기본순" 복원에 사용
-Array.from(grid.querySelectorAll('.lodging-card')).forEach((card, i) => {
-    card.dataset.originalIndex = i;
-});
-    
+// 지역 id → 화면에 보일 이름 (지역 필터 버튼의 data-filter 값과 같음)
+// 10단계에서 regions 데이터로 바꿀 예정 — 지금은 지역 데이터 파일이 아직 없어서 임시로 여기 둠
+const REGION_NAMES = {
+    incheon: '인천', seoul: '서울', busan: '부산',
+    jeju: '제주', gangwon: '강원', gyeongju: '경주',
+};
+
+// ── 카드 만들기 ──────────────────────────────────────
+// 예전 lodging.html의 카드 HTML과 똑같은 구조로 만듦 (CSS를 그대로 쓰기 위해)
+// innerHTML 대신 textContent — 관리자가 넣은 글자에 HTML이 섞여 있어도 코드로 실행되지 않게
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+const formatWon = n => `${n.toLocaleString('ko-KR')}원`;
+
+// 별 개수·할인율은 저장하지 않고 계산 (둘 다 반올림 — 3-1단계에서 규칙 통일)
+function starText(rating) {
+    const full = Math.min(5, Math.max(0, Math.round(rating)));
+    return '★'.repeat(full) + '☆'.repeat(5 - full);
+}
+function discountPercent(original, sale) {
+    return Math.round((1 - sale / original) * 100);
+}
+
+function createCard(item) {
+    const regionName = REGION_NAMES[item.regionId] || item.regionId;
+
+    const card = el('div', 'lodging-card');
+    card.dataset.id = item.id;
+    card.dataset.region = regionName;     // 지역 필터가 읽는 값
+    card.dataset.price = item.priceSale;  // 가격 필터·정렬이 읽는 값
+
+    // 사진 영역 — 사진을 못 불러오면 숨기고 이모지 배너를 대신 보여줌
+    const imgWrap = el('div', 'lodging-img-wrap');
+    const img = el('img');
+    img.src = item.image;
+    img.alt = item.name;
+    img.loading = 'lazy';
+    const banner = el('div', 'lodging-img-banner', item.emoji);
+    banner.style.display = 'none';
+    banner.style.background = item.bannerColor;
+    img.addEventListener('error', () => {
+        img.style.display = 'none';
+        banner.style.display = 'flex';
+    });
+    imgWrap.append(img, banner);
+    if (item.tag) imgWrap.append(el('span', 'lodging-tag', item.tag));
+    const badge = el('span', 'lodging-region-badge', regionName);
+    badge.dataset.region = item.regionId; // 지역마다 배지 색 (lodging.css)
+    imgWrap.append(badge);
+
+    // 찜 버튼 — 저장·배지·모달 동작은 common.js의 공통 즐겨찾기가 처리 (클릭은 common.js가 위임으로 받음)
+    const favBtn = el('button', 'fav-btn fav-btn-bottom', '♡');
+    favBtn.type = 'button';
+    favBtn.dataset.name = item.name;
+    favBtn.setAttribute('aria-label', '찜하기');
+    imgWrap.append(favBtn);
+
+    // 글자 영역
+    const content = el('div', 'lodging-card-content');
+
+    const stars = el('div', 'lodging-stars', `${starText(item.rating)} `);
+    stars.append(el('span', null, item.rating.toFixed(1)));
+
+    const amenities = el('div', 'lodging-amenities');
+    item.amenities.forEach(a => amenities.append(el('span', null, a)));
+
+    const priceRow = el('div', 'price-row');
+    const prices = el('div');
+    prices.append(
+        el('span', 'price-original', formatWon(item.priceOriginal)),
+        el('span', 'price-sale', formatWon(item.priceSale)),
+    );
+    priceRow.append(prices, el('span', 'sale-badge', `${discountPercent(item.priceOriginal, item.priceSale)}% OFF`));
+
+    const link = el('a', null, '예약 문의하기');
+    link.href = 'contact.html';
+
+    content.append(stars, el('h3', null, item.name), el('p', null, item.desc), amenities, priceRow, link);
+    card.append(imgWrap, content);
+    return card;
+}
+
+// ── 정렬·필터·페이지 ──────────────────────────────────
+
 function getCards() {
     return Array.from(grid.querySelectorAll('.lodging-card'));
 }
@@ -24,26 +117,36 @@ function matchesPrice(price, range) {
 }
 
 function applyFilters() {
-    const cards = getCards();
-
-    // 필터 적용
-    let visible = 0;
-    cards.forEach(card => {
-        const regionMatch = activeRegion === '전체' || card.dataset.region === activeRegion;
-        const priceMatch = matchesPrice(Number(card.dataset.price || 0), activePrice);
-        const show = regionMatch && priceMatch;
-        card.classList.toggle('hidden', !show);
-        if (show) visible++;
-    });
-    emptyMsg.style.display = visible === 0 ? 'block' : 'none';
-
-    // 정렬 적용 — 기본순은 originalIndex로 복원
-    const sorted = cards.slice().sort((a, b) => {
+    // 1) 정렬 — 기본순은 originalIndex(데이터 순서)로 복원
+    const sorted = getCards().sort((a, b) => {
         if (activeSort === 'price-asc') return Number(a.dataset.price) - Number(b.dataset.price);
         if (activeSort === 'price-desc') return Number(b.dataset.price) - Number(a.dataset.price);
         return Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex);
     });
     sorted.forEach(card => grid.appendChild(card));
+
+    // 2) 필터 — 조건에 맞는 카드만 추림
+    const matched = sorted.filter(card => {
+        const regionMatch = activeRegion === '전체' || card.dataset.region === activeRegion;
+        const priceMatch = matchesPrice(Number(card.dataset.price || 0), activePrice);
+        return regionMatch && priceMatch;
+    });
+    emptyMsg.style.display = matched.length === 0 ? 'block' : 'none';
+
+    // 3) 페이지 — 추린 카드 중 지금 페이지 범위(12개)만 보이고 나머지는 숨김
+    const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageCards = new Set(matched.slice(start, start + PAGE_SIZE));
+    sorted.forEach(card => card.classList.toggle('hidden', !pageCards.has(card)));
+
+    // 페이지 버튼 그리기는 common.js의 공통 renderPagination 사용
+    renderPagination(paginationEl, {
+        current: currentPage,
+        total: totalPages,
+        onChange: page => { currentPage = page; applyFilters(); },
+        scrollTo: grid,
+    });
 }
 
 function resetSort() {
@@ -51,127 +154,51 @@ function resetSort() {
     sortSelect.value = 'default';
 }
 
-document.getElementById('region-filter').addEventListener('click', e => {
-    const btn = e.target.closest('.filter-btn');
-    if (!btn) return;
-    document.querySelectorAll('#region-filter .filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeRegion = btn.dataset.filter;
+initFilterGroup('#region-filter', '.filter-btn', ds => {
+    activeRegion = ds.filter;
     resetSort();
+    currentPage = 1; // 조건이 바뀌면 첫 페이지부터
     applyFilters();
 });
 
-document.getElementById('price-filter').addEventListener('click', e => {
-    const btn = e.target.closest('.filter-btn');
-    if (!btn) return;
-    document.querySelectorAll('#price-filter .filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activePrice = btn.dataset.price;
+initFilterGroup('#price-filter', '.filter-btn', ds => {
+    activePrice = ds.price;
     resetSort();
+    currentPage = 1;
     applyFilters();
 });
 
 sortSelect.addEventListener('change', e => {
     activeSort = e.target.value;
+    currentPage = 1;
     applyFilters();
 });
 
-// ── 숙소 찜하기 ──────────────────────────────────────
-const FAV_KEY = 'incheon_favorites';
+// ── 시작 ─────────────────────────────────────────────
+// 데이터 받기는 async(나중에 서버에서 받아올 때를 대비)라서 함수로 감싸 await 사용
+async function initLodging() {
+    let lodgings;
+    try {
+        lodgings = await AdminStore.list('lodgings');
+    } catch (err) {
+        console.error(err);
+        emptyMsg.textContent = '숙소 정보를 불러오지 못했어요. 새로고침해 주세요.';
+        emptyMsg.style.display = 'block';
+        return;
+    }
 
-function getLodgingFavs() {
-    try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
-}
+    grid.replaceChildren(...lodgings.map(createCard));
 
-function saveLodgingFavs(favs) {
-    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
-}
-
-function updateFavBtns() {
-    const favs = getLodgingFavs();
-    document.querySelectorAll('.fav-btn').forEach(btn => {
-        const active = favs.includes(btn.dataset.name);
-        btn.textContent = active ? '♥' : '♡';
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-label', active ? '찜 취소' : '찜하기');
+    getCards().forEach((card, i) => {
+        card.dataset.originalIndex = i; // "기본순" 복원용 = 데이터 순서
+        // 스크롤 등장 애니메이션 — common.js는 페이지를 열 때 이미 있던 카드에만 걸어서, 나중에 만든 카드는 여기서 직접 걸어줌
+        card.style.transitionDelay = `${(i % 4) * 0.1}s`;
+        card.classList.add('reveal');
+        revealObserver.observe(card);
     });
+
+    syncFavButtons();
+    applyFilters(); // 첫 화면도 12개씩 나눠서 표시
 }
 
-function updateBadge() {
-    document.getElementById('fav-badge').textContent = getLodgingFavs().length;
-}
-
-function openFavModal() {
-    const favs = getLodgingFavs();
-    const list = document.getElementById('fav-list');
-    const empty = document.getElementById('fav-empty');
-    list.innerHTML = '';
-    if (favs.length === 0) {
-        empty.style.display = 'block';
-    } else {
-        empty.style.display = 'none';
-        favs.forEach(name => {
-            const li = document.createElement('li');
-            const span = document.createElement('span');
-            span.textContent = `♥ ${name}`;
-            const btn = document.createElement('button');
-            btn.textContent = '✕';
-            btn.title = '삭제';
-            btn.addEventListener('click', () => removeFav(name));
-            li.appendChild(span);
-            li.appendChild(btn);
-            list.appendChild(li);
-        });
-    }
-    document.getElementById('fav-modal').classList.add('open');
-    trapFocus(document.getElementById('fav-modal'));
-}
-
-function removeFav(name) {
-    saveLodgingFavs(getLodgingFavs().filter(f => f !== name));
-    updateBadge();
-    updateFavBtns();
-    openFavModal();
-}
-
-function closeFavModal() {
-    const modal = document.getElementById('fav-modal');
-    modal.classList.remove('open');
-    releaseFocus(modal);
-}
-
-function toggleLodgingFav(e, name) {
-    e.stopPropagation();
-    let favs = getLodgingFavs();
-    favs = favs.includes(name) ? favs.filter(f => f !== name) : [...favs, name];
-    saveLodgingFavs(favs);
-    updateBadge();
-    updateFavBtns();
-}
-
-// 각 카드 이미지 영역에 ♡ 버튼 동적 삽입
-getCards().forEach(card => {
-    const name = card.querySelector('h3')?.textContent.trim();
-    if (!name) return;
-    const btn = document.createElement('button');
-    btn.className = 'fav-btn fav-btn-bottom';
-    btn.dataset.name = name;
-    btn.textContent = '♡';
-    btn.setAttribute('aria-label', '찜하기');
-    btn.addEventListener('click', e => toggleLodgingFav(e, name));
-    card.querySelector('.lodging-img-wrap').appendChild(btn);
-});
-
-updateFavBtns();
-updateBadge();
-
-document.querySelector('.fav-count')?.addEventListener('click', openFavModal);
-document.querySelector('.modal-close')?.addEventListener('click', closeFavModal);
-document.getElementById('fav-modal')?.addEventListener('click', e => {
-    if (e.target === document.getElementById('fav-modal')) closeFavModal();
-});
-document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && document.getElementById('fav-modal')?.classList.contains('open')) {
-        closeFavModal();
-    }
-});
+initLodging();
