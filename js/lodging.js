@@ -98,8 +98,22 @@ function createCard(item) {
     link.href = 'contact.html';
 
     content.append(stars, el('h3', null, item.name), el('p', null, item.desc), amenities, priceRow, link);
-    card.append(imgWrap, content);
+    card.append(imgWrap, content, createAdminActions());
     return card;
+}
+
+// 관리자 버튼 (✏️ 수정 / ✕ 삭제) — admin-only라서 관리자 모드일 때만 보임
+// 버튼마다 클릭을 따로 걸지 않고, 아래 grid 클릭 하나로 data-admin-action을 보고 처리 (이벤트 위임)
+function createAdminActions() {
+    const bar = el('div', 'admin-card-actions admin-only');
+    const editBtn = el('button', 'admin-edit-btn', '✏️ 수정');
+    editBtn.type = 'button';
+    editBtn.dataset.adminAction = 'edit';
+    const deleteBtn = el('button', 'admin-delete-btn', '✕ 삭제');
+    deleteBtn.type = 'button';
+    deleteBtn.dataset.adminAction = 'delete';
+    bar.append(editBtn, deleteBtn);
+    return bar;
 }
 
 // ── 정렬·필터·페이지 ──────────────────────────────────
@@ -172,6 +186,43 @@ sortSelect.addEventListener('change', e => {
     activeSort = e.target.value;
     currentPage = 1;
     applyFilters();
+});
+
+// ── 관리자: 추가·수정·삭제 ────────────────────────────
+
+async function deleteLodging(card) {
+    // 버튼은 CSS로만 숨겨져 있으니, 실제로 지우기 전에 한 번 더 관리자인지 확인
+    if (!AdminAuth.isAdmin()) return;
+    const name = card.querySelector('h3').textContent;
+    if (!confirm(`'${name}' 숙소를 삭제할까요?\n이 브라우저의 숙소 목록에서 바로 사라져요.`)) return;
+
+    try {
+        await AdminStore.remove('lodgings', card.dataset.id);
+    } catch (err) {
+        showToast(err.message);
+        return;
+    }
+    card.remove();
+    // 삭제한 숙소를 찜해 둔 경우 즐겨찾기에서도 빼기 (목록에서 눌러도 찾을 수 없는 항목이 되므로)
+    const favs = getFavs();
+    if (isFav(favs, name)) {
+        saveFavs(favs.filter(f => f.name !== name));
+        updateFavBadge();
+    }
+    applyFilters(); // 개수가 줄었으니 페이지 다시 계산 (마지막 페이지가 비면 앞 페이지로)
+    showToast(`'${name}' 숙소를 삭제했어요.`);
+}
+
+grid.addEventListener('click', e => {
+    const btn = e.target.closest('[data-admin-action]');
+    if (!btn) return;
+    const card = btn.closest('.lodging-card');
+    if (btn.dataset.adminAction === 'delete') deleteLodging(card);
+    if (btn.dataset.adminAction === 'edit') showToast('수정 기능은 다음 단계(4-2)에서 연결돼요.');
+});
+
+document.getElementById('lodging-add-btn').addEventListener('click', () => {
+    showToast('추가 기능은 다음 단계(4-2)에서 연결돼요.');
 });
 
 // ── 시작 ─────────────────────────────────────────────

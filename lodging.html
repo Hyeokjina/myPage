@@ -109,6 +109,11 @@
           </div>
         </div>
 
+        <!-- 관리자 도구 — admin-only라서 관리자 모드일 때만 보임 -->
+        <div class="admin-toolbar admin-only">
+            <button type="button" class="admin-add-btn" id="lodging-add-btn">+ 새 숙소 추가</button>
+        </div>
+
         <!-- 숙소 카드는 js/lodging.js가 데이터(js/data/lodgings.js)를 보고 그림 -->
         <div class="lodging-grid" id="lodging-grid"></div>
 

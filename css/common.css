@@ -306,6 +306,50 @@ body.dark .admin-login-desc { color: #9ab; }
 body.dark .admin-login-form input { background: #0A1628; border-color: #1a2e42; color: #ddd; }
 body.dark .admin-login-cancel { background: #1a2e42; color: #ccd; }
 
+/* 관리자 전용 요소 — 관리자 모드(<body class="admin">)가 아니면 숨김
+   ⚠️ 화면에서만 숨기는 것이라 보안이 아님 → 실제로 바꾸는 함수에서 AdminAuth.isAdmin()을 다시 확인 */
+body:not(.admin) .admin-only { display: none !important; }
+
+/* 목록 위 관리자 도구 줄 (+ 새 항목 추가) — 페이지마다 같은 모양으로 재사용 */
+.admin-toolbar { display: flex; justify-content: flex-end; margin: 0 0 16px; }
+.admin-add-btn {
+    padding: 10px 18px;
+    background: #f59e0b;  /* 관리자 표시(.admin-bar)와 같은 주황 */
+    color: #1a1a1a;
+    border: none;
+    border-radius: 100px;
+    font-size: 0.9em;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+}
+.admin-add-btn:hover { background: #d97706; }
+
+/* 카드 아래 관리자 버튼 줄 (✏️ 수정 / ✕ 삭제) — 주황 점선으로 "관리자만 보는 영역"임을 표시 */
+.admin-card-actions {
+    display: flex;
+    gap: 8px;
+    margin: 0 18px 18px;
+    padding-top: 12px;
+    border-top: 1.5px dashed #f59e0b;
+}
+.admin-card-actions button {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 0.85em;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+.admin-edit-btn:hover { border-color: #f59e0b; background: #fffbeb; }
+.admin-delete-btn { color: var(--danger); }
+.admin-delete-btn:hover { border-color: var(--danger); background: #fdecea; }
+body.dark .admin-card-actions button { background: #0A1628; border-color: #1a2e42; color: #ddd; }
+body.dark .admin-card-actions .admin-delete-btn { color: #ff8787; }
+
 /* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글자 (입력칸 이름표 등) */
 .sr-only {
     position: absolute;
