@@ -125,3 +125,177 @@
     document.addEventListener('adminchange', render);
     render();
 })();
+
+// ── 관리자 입력 창 (공통) ─────────────────────────────
+// 추가·수정에 쓰는 입력 창을 "칸 목록"만 받아서 만들어 줌 → 숙소·관광지·지역·맛집·축제가 함께 사용
+//
+// 사용법:
+//   AdminForm.open({
+//     title: '새 숙소 추가',
+//     fields: [{ name: 'name', label: '이름', type: 'text', required: true, maxlength: 30 }, ...],
+//     values: { name: '송도 뷰 호텔', ... },   // 수정할 때 원래 값 (추가면 생략)
+//     submitText: '추가',
+//     onSubmit: async values => { ... }       // 오류가 있으면 { 칸이름: '안내 문구' }를 돌려주면 창이 안 닫힘
+//   });
+//
+// 칸 type: text | textarea | number | select | list(쉼표로 구분한 목록 → 배열)
+// 입력값 검사(올바른 값인지)는 각 페이지가 onSubmit에서 함 — 이 창은 받은 오류를 보여주기만 함
+
+const AdminForm = (() => {
+    let overlay, modal, form, titleEl, fieldsEl, errorEl, submitBtn;
+    let current = null; // 지금 열린 창의 설정
+
+    // 창 틀은 처음 열 때 한 번만 만듦
+    function build() {
+        overlay = document.createElement('div');
+        overlay.className = 'modal-overlay admin-form-overlay';
+        overlay.innerHTML = `
+            <div class="modal admin-form" role="dialog" aria-modal="true" aria-labelledby="admin-form-title">
+                <h3 id="admin-form-title"></h3>
+                <form novalidate>
+                    <div class="admin-form-fields"></div>
+                    <p class="admin-form-error" aria-live="polite"></p>
+                    <div class="admin-login-actions">
+                        <button type="button" class="admin-login-cancel">취소</button>
+                        <button type="submit" class="admin-login-submit"></button>
+                    </div>
+                </form>
+            </div>`;
+        document.body.appendChild(overlay);
+        modal = overlay.querySelector('.admin-form');
+        form = overlay.querySelector('form');
+        titleEl = overlay.querySelector('#admin-form-title');
+        fieldsEl = overlay.querySelector('.admin-form-fields');
+        errorEl = overlay.querySelector('.admin-form-error');
+        submitBtn = overlay.querySelector('.admin-login-submit');
+
+        form.addEventListener('submit', onSubmit);
+        overlay.querySelector('.admin-login-cancel').addEventListener('click', close);
+        overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && overlay.classList.contains('open')) close();
+        });
+    }
+
+    // 칸 하나 만들기 (이름표 + 입력칸 + 안내 + 오류 자리)
+    function createField(field, value) {
+        const id = `admin-field-${field.name}`;
+        const wrap = document.createElement('div');
+        wrap.className = 'admin-field';
+
+        const label = document.createElement('label');
+        label.htmlFor = id;
+        label.textContent = field.label + (field.required ? ' *' : '');
+
+        let input;
+        if (field.type === 'textarea') {
+            input = document.createElement('textarea');
+            input.rows = field.rows || 3;
+        } else if (field.type === 'select') {
+            input = document.createElement('select');
+            field.options.forEach(opt => {
+                const o = document.createElement('option');
+                o.value = opt.value;
+                o.textContent = opt.label;
+                input.append(o);
+            });
+        } else {
+            input = document.createElement('input');
+            input.type = field.type === 'number' ? 'number' : 'text';
+            if (field.type === 'number') {
+                input.inputMode = 'decimal';
+                if (field.min !== undefined) input.min = field.min;
+                if (field.max !== undefined) input.max = field.max;
+                if (field.step !== undefined) input.step = field.step;
+            }
+        }
+        input.id = id;
+        input.name = field.name;
+        if (field.maxlength) input.maxLength = field.maxlength;
+        if (field.placeholder) input.placeholder = field.placeholder;
+        // 목록(list)은 배열을 "a, b, c" 글자로 바꿔서 보여줌
+        const shown = field.type === 'list' && Array.isArray(value) ? value.join(', ') : value;
+        input.value = shown ?? (field.type === 'select' ? field.options[0].value : '');
+
+        wrap.append(label, input);
+        if (field.hint) {
+            const hint = document.createElement('p');
+            hint.className = 'admin-field-hint';
+            hint.textContent = field.hint;
+            wrap.append(hint);
+        }
+        const err = document.createElement('p');
+        err.className = 'admin-field-error';
+        err.id = `${id}-error`;
+        input.setAttribute('aria-describedby', err.id);
+        wrap.append(err);
+        return wrap;
+    }
+
+    // 입력칸 값 모으기 — 목록은 쉼표로 나눠 배열로, 나머지는 앞뒤 공백만 정리한 글자 그대로
+    // (숫자로 바꾸고 올바른지 확인하는 일은 각 페이지의 검사 함수가 함)
+    function collect() {
+        const values = {};
+        current.fields.forEach(field => {
+            const raw = form.elements[field.name].value;
+            values[field.name] = field.type === 'list'
+                ? raw.split(',').map(v => v.trim()).filter(Boolean)
+                : raw.trim();
+        });
+        return values;
+    }
+
+    function showErrors(errors) {
+        fieldsEl.querySelectorAll('.admin-field').forEach(wrap => wrap.classList.remove('has-error'));
+        fieldsEl.querySelectorAll('.admin-field-error').forEach(p => { p.textContent = ''; });
+        let first = null;
+        Object.entries(errors).forEach(([name, msg]) => {
+            const input = form.elements[name];
+            if (!input) return;
+            input.closest('.admin-field').classList.add('has-error');
+            document.getElementById(`${input.id}-error`).textContent = msg;
+            first = first || input;
+        });
+        first?.focus(); // 첫 번째로 틀린 칸으로 이동
+    }
+
+    async function onSubmit(e) {
+        e.preventDefault();
+        errorEl.textContent = '';
+        submitBtn.disabled = true; // 저장 중에 두 번 눌려 같은 항목이 두 번 추가되는 것 방지
+        try {
+            const errors = await current.onSubmit(collect());
+            if (errors && Object.keys(errors).length) {
+                showErrors(errors);
+                return;
+            }
+            close();
+        } catch (err) {
+            errorEl.textContent = err.message; // 저장 공간 부족, 이미 있는 id 등
+        } finally {
+            submitBtn.disabled = false;
+        }
+    }
+
+    function open(options) {
+        if (!overlay) build();
+        current = options;
+        titleEl.textContent = options.title;
+        submitBtn.textContent = options.submitText || '저장';
+        errorEl.textContent = '';
+        fieldsEl.replaceChildren(...options.fields.map(f => createField(f, options.values?.[f.name])));
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        modal.scrollTop = 0;
+        trapFocus(modal);
+    }
+
+    function close() {
+        overlay.classList.remove('open');
+        document.body.style.overflow = '';
+        releaseFocus(modal);
+        current = null;
+    }
+
+    return { open, close };
+})();

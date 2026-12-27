@@ -54,16 +54,19 @@ function createCard(item) {
     // 사진 영역 — 사진을 못 불러오면 숨기고 이모지 배너를 대신 보여줌
     const imgWrap = el('div', 'lodging-img-wrap');
     const img = el('img');
-    img.src = item.image;
     img.alt = item.name;
     img.loading = 'lazy';
     const banner = el('div', 'lodging-img-banner', item.emoji);
     banner.style.display = 'none';
     banner.style.background = item.bannerColor;
-    img.addEventListener('error', () => {
+    const showBanner = () => {
         img.style.display = 'none';
         banner.style.display = 'flex';
-    });
+    };
+    img.addEventListener('error', showBanner);
+    // 사진이 없는 숙소(관리자가 사진 없이 추가)는 처음부터 배너
+    if (item.image) img.src = item.image;
+    else showBanner();
     imgWrap.append(img, banner);
     if (item.tag) imgWrap.append(el('span', 'lodging-tag', item.tag));
     const badge = el('span', 'lodging-region-badge', regionName);
@@ -213,17 +216,186 @@ async function deleteLodging(card) {
     showToast(`'${name}' 숙소를 삭제했어요.`);
 }
 
+// ── 입력 창의 칸 목록과 입력값 검사 ──
+
+const TAGS = ['오늘특가', '한정특가', '얼리버드'];
+
+// 사진이 없을 때 보이는 배경색 — 지금 숙소들이 쓰는 색을 골라 쓰게 함 (CSS 값을 직접 입력하지 않아도 되게)
+const BANNER_PRESETS = [
+    { label: '남색', value: 'linear-gradient(135deg,#1E3A5F,#0EA5C9)' },
+    { label: '바다', value: 'linear-gradient(135deg,#0369a1,#38bdf8)' },
+    { label: '하늘', value: 'linear-gradient(135deg,#0369a1,#7dd3fc)' },
+    { label: '파랑', value: 'linear-gradient(135deg,#1e40af,#60a5fa)' },
+    { label: '남보라', value: 'linear-gradient(135deg,#4f46e5,#818cf8)' },
+    { label: '보라', value: 'linear-gradient(135deg,#6d28d9,#a78bfa)' },
+    { label: '분홍', value: 'linear-gradient(135deg,#be185d,#f472b6)' },
+    { label: '초록', value: 'linear-gradient(135deg,#065f46,#34d399)' },
+    { label: '주황', value: 'linear-gradient(135deg,#d97706,#fbbf24)' },
+    { label: '황토', value: 'linear-gradient(135deg,#92400e,#d97706)' },
+    { label: '갈색', value: 'linear-gradient(135deg,#92400e,#f59e0b)' },
+];
+
+function lodgingFields(item) {
+    // 수정하는 숙소가 목록에 없는 배경색을 쓰고 있으면 그 색도 고를 수 있게 맨 앞에 추가
+    const colors = BANNER_PRESETS.map(c => ({ label: c.label, value: c.value }));
+    if (item && !colors.some(c => c.value === item.bannerColor)) {
+        colors.unshift({ label: '지금 색 그대로', value: item.bannerColor });
+    }
+    return [
+        { name: 'name', label: '숙소 이름', type: 'text', required: true, maxlength: 30, placeholder: '예) 송도 뷰 호텔' },
+        { name: 'regionId', label: '지역', type: 'select', required: true,
+          options: Object.entries(REGION_NAMES).map(([value, label]) => ({ value, label })) },
+        { name: 'tag', label: '특가 태그', type: 'select',
+          options: [{ value: '', label: '없음' }, ...TAGS.map(t => ({ value: t, label: t }))] },
+        { name: 'rating', label: '평점', type: 'number', required: true, min: 0, max: 5, step: 0.1, placeholder: '예) 4.2', hint: '0~5, 소수점 한 자리' },
+        { name: 'priceOriginal', label: '정가 (원)', type: 'number', required: true, min: 1000, step: 1000, placeholder: '예) 150000' },
+        { name: 'priceSale', label: '할인가 (원)', type: 'number', required: true, min: 1000, step: 1000, placeholder: '예) 99000', hint: '할인율은 자동으로 계산돼요' },
+        { name: 'desc', label: '설명', type: 'textarea', required: true, maxlength: 100, placeholder: '카드에 보일 한두 줄 소개' },
+        { name: 'amenities', label: '편의시설', type: 'list', placeholder: '예) 🅿️ 주차, 🍳 조식, 🏊 수영장', hint: '쉼표(,)로 구분 · 최대 5개' },
+        { name: 'emoji', label: '배너 이모지', type: 'text', required: true, maxlength: 8, placeholder: '예) 🏨', hint: '사진이 없을 때 배경색 위에 보여요' },
+        { name: 'bannerColor', label: '배너 배경색', type: 'select', required: true, options: colors },
+    ];
+}
+
+// 입력값 검사 — 올바르면 저장할 항목(item), 틀리면 칸별 안내(errors)
+// 입력칸에서 온 값은 모두 글자라서 숫자로 바꾸면서 확인 (후기·플래너 가져오기의 clean 함수와 같은 생각)
+// allowedColors: 고를 수 있었던 배경색 목록 (입력 창의 선택지와 같음)
+function cleanLodging(values, others, allowedColors) {
+    const errors = {};
+    const item = {};
+
+    item.name = values.name;
+    if (!item.name) errors.name = '숙소 이름을 입력해 주세요.';
+    else if (item.name.length > 30) errors.name = '30자 이내로 입력해 주세요.';
+    // 즐겨찾기가 이름으로 숙소를 구분해서, 같은 이름이 둘이면 찜이 섞임
+    else if (others.some(o => o.name === item.name)) errors.name = '같은 이름의 숙소가 이미 있어요.';
+
+    item.regionId = values.regionId;
+    if (!REGION_NAMES[item.regionId]) errors.regionId = '지역을 골라 주세요.';
+
+    item.tag = values.tag || null;
+    if (item.tag && !TAGS.includes(item.tag)) errors.tag = '목록에서 골라 주세요.';
+
+    const rating = Number(values.rating);
+    if (values.rating === '' || !Number.isFinite(rating) || rating < 0 || rating > 5) {
+        errors.rating = '0~5 사이 숫자를 입력해 주세요.';
+    }
+    item.rating = Math.round(rating * 10) / 10; // 소수점 한 자리로
+
+    const toPrice = v => (v === '' ? NaN : Number(v));
+    item.priceOriginal = toPrice(values.priceOriginal);
+    item.priceSale = toPrice(values.priceSale);
+    const priceOk = n => Number.isInteger(n) && n >= 1000 && n <= 10000000;
+    if (!priceOk(item.priceOriginal)) errors.priceOriginal = '1,000원 ~ 1,000만 원 사이 정수로 입력해 주세요.';
+    if (!priceOk(item.priceSale)) errors.priceSale = '1,000원 ~ 1,000만 원 사이 정수로 입력해 주세요.';
+    else if (priceOk(item.priceOriginal) && item.priceSale > item.priceOriginal) {
+        errors.priceSale = '할인가가 정가보다 비쌀 수 없어요.';
+    }
+
+    item.desc = values.desc;
+    if (!item.desc) errors.desc = '설명을 입력해 주세요.';
+    else if (item.desc.length > 100) errors.desc = '100자 이내로 입력해 주세요.';
+
+    item.amenities = values.amenities;
+    if (item.amenities.length > 5) errors.amenities = '최대 5개까지 입력할 수 있어요.';
+    else if (item.amenities.some(a => a.length > 15)) errors.amenities = '항목 하나는 15자 이내로 입력해 주세요.';
+
+    item.emoji = values.emoji;
+    if (!item.emoji) errors.emoji = '이모지를 입력해 주세요.';
+
+    item.bannerColor = values.bannerColor;
+    // "linear-gradient(로 시작하면 통과"처럼 느슨하게 보면 뒤에 외부 이미지 주소를 붙여 넣을 수 있어서, 선택지에 있던 값만 허용
+    if (!allowedColors.includes(item.bannerColor)) errors.bannerColor = '목록에서 골라 주세요.';
+
+    return { item, errors };
+}
+
+// ── 추가·수정 ──
+
+// 새로 만든 카드를 목록에 붙일 때 필요한 준비 (처음 그릴 때 initLodging이 하던 일)
+function prepareCard(card, originalIndex) {
+    card.dataset.originalIndex = originalIndex;
+    card.classList.add('reveal', 'visible'); // 이미 화면에 있는 자리라 등장 애니메이션 없이 바로 보이게
+}
+
+function openLodgingForm(card) {
+    const isEdit = !!card;
+    const id = card?.dataset.id;
+
+    (async () => {
+        const item = isEdit ? await AdminStore.get('lodgings', id) : null;
+        if (isEdit && !item) { showToast('숙소를 찾을 수 없어요. 새로고침해 주세요.'); return; }
+
+        const fields = lodgingFields(item);
+        const allowedColors = fields.find(f => f.name === 'bannerColor').options.map(o => o.value);
+
+        AdminForm.open({
+            title: isEdit ? '숙소 수정' : '새 숙소 추가',
+            submitText: isEdit ? '저장' : '추가',
+            fields,
+            values: item || { regionId: activeRegion === '전체' ? 'incheon' : regionIdOf(activeRegion), emoji: '🏨' },
+            onSubmit: async values => {
+                if (!AdminAuth.isAdmin()) throw new Error('관리자 모드가 꺼져 있어요. 다시 로그인해 주세요.');
+                const others = (await AdminStore.list('lodgings')).filter(o => o.id !== id);
+                const { item: cleaned, errors } = cleanLodging(values, others, allowedColors);
+                if (Object.keys(errors).length) return errors; // 창을 닫지 않고 칸 아래에 안내
+
+                if (isEdit) await saveEdit(card, item, cleaned);
+                else await saveNew(cleaned);
+            },
+        });
+    })();
+}
+
+// 지역 이름 → id (필터에서 고른 지역을 "새 숙소"의 기본 지역으로 쓰기 위해)
+function regionIdOf(name) {
+    return Object.keys(REGION_NAMES).find(id => REGION_NAMES[id] === name) || 'incheon';
+}
+
+async function saveNew(cleaned) {
+    // 사진 업로드는 4-3에서 — 지금은 사진 없이 배너로 추가
+    const created = await AdminStore.create('lodgings', { ...cleaned, image: null });
+    const card = createCard(created);
+    const lastIndex = Math.max(-1, ...getCards().map(c => Number(c.dataset.originalIndex)));
+    prepareCard(card, lastIndex + 1);
+    grid.append(card);
+    syncFavButtons();
+
+    // 새 숙소가 바로 보이게: 필터·정렬을 처음 상태로 돌리고 마지막 페이지(새 숙소가 있는 곳)로
+    document.querySelector('#region-filter .filter-btn[data-filter="전체"]').click();
+    document.querySelector('#price-filter .filter-btn[data-price="전체"]').click();
+    currentPage = Infinity; // applyFilters가 마지막 페이지로 맞춰 줌
+    applyFilters();
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast(`'${created.name}' 숙소를 추가했어요.`);
+}
+
+async function saveEdit(card, before, cleaned) {
+    const updated = await AdminStore.update('lodgings', before.id, cleaned);
+    const newCard = createCard(updated);
+    prepareCard(newCard, card.dataset.originalIndex);
+    card.replaceWith(newCard);
+
+    // 이름이 바뀌었고 찜해 둔 숙소였다면 즐겨찾기의 이름도 바꿔서 찜이 유지되게
+    if (before.name !== updated.name) {
+        const favs = getFavs();
+        const fav = favs.find(f => f.name === before.name);
+        if (fav) { fav.name = updated.name; saveFavs(favs); }
+    }
+    syncFavButtons();
+    applyFilters(); // 가격·지역이 바뀌면 정렬·필터 결과도 달라질 수 있음
+    showToast(`'${updated.name}' 숙소를 수정했어요.`);
+}
+
 grid.addEventListener('click', e => {
     const btn = e.target.closest('[data-admin-action]');
     if (!btn) return;
     const card = btn.closest('.lodging-card');
     if (btn.dataset.adminAction === 'delete') deleteLodging(card);
-    if (btn.dataset.adminAction === 'edit') showToast('수정 기능은 다음 단계(4-2)에서 연결돼요.');
+    if (btn.dataset.adminAction === 'edit') openLodgingForm(card);
 });
 
-document.getElementById('lodging-add-btn').addEventListener('click', () => {
-    showToast('추가 기능은 다음 단계(4-2)에서 연결돼요.');
-});
+document.getElementById('lodging-add-btn').addEventListener('click', () => openLodgingForm(null));
 
 // ── 시작 ─────────────────────────────────────────────
 // 데이터 받기는 async(나중에 서버에서 받아올 때를 대비)라서 함수로 감싸 await 사용

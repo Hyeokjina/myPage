@@ -350,6 +350,43 @@ body:not(.admin) .admin-only { display: none !important; }
 body.dark .admin-card-actions button { background: #0A1628; border-color: #1a2e42; color: #ddd; }
 body.dark .admin-card-actions .admin-delete-btn { color: #ff8787; }
 
+/* 관리자 입력 창 (admin-ui.js의 AdminForm) — 틀·버튼은 PIN 창(.modal, .admin-login-actions)과 같은 모양 */
+.admin-form { max-height: 85vh; }
+.admin-field { margin-bottom: 14px; }
+.admin-field label { display: block; margin-bottom: 6px; font-size: 0.85em; font-weight: 700; color: var(--navy); }
+.admin-field input,
+.admin-field select,
+.admin-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #e8edf2;
+    border-radius: 10px;
+    font-size: 0.95em;
+    font-family: inherit;
+    background: #fff;
+    color: #222;
+    box-sizing: border-box;
+}
+.admin-field textarea { resize: vertical; line-height: 1.5; }
+.admin-field input:focus,
+.admin-field select:focus,
+.admin-field textarea:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(var(--brand-rgb),0.12);
+}
+.admin-field-hint { margin-top: 4px; font-size: 0.78em; color: #999; }
+.admin-field-error { margin-top: 4px; font-size: 0.8em; color: var(--danger); }
+.admin-field-error:empty { display: none; }
+.admin-field.has-error input,
+.admin-field.has-error select,
+.admin-field.has-error textarea { border-color: var(--danger); }
+.admin-form-error { min-height: 1.2em; margin: 4px 0 10px; font-size: 0.85em; color: var(--danger); }
+body.dark .admin-field label { color: #e8f4fb; }
+body.dark .admin-field input,
+body.dark .admin-field select,
+body.dark .admin-field textarea { background: #0A1628; border-color: #1a2e42; color: #ddd; }
+
 /* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글자 (입력칸 이름표 등) */
 .sr-only {
     position: absolute;
