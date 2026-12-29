@@ -252,6 +252,8 @@ function lodgingFields(item) {
         { name: 'priceSale', label: '할인가 (원)', type: 'number', required: true, min: 1000, step: 1000, placeholder: '예) 99000', hint: '할인율은 자동으로 계산돼요' },
         { name: 'desc', label: '설명', type: 'textarea', required: true, maxlength: 100, placeholder: '카드에 보일 한두 줄 소개' },
         { name: 'amenities', label: '편의시설', type: 'list', placeholder: '예) 🅿️ 주차, 🍳 조식, 🏊 수영장', hint: '쉼표(,)로 구분 · 최대 5개' },
+        { name: 'image', label: '사진', type: 'image', emptyText: '사진 없음 — 아래 이모지 배너로 보여요',
+          hint: 'JPG·PNG·WEBP, 10MB 이하 · 긴 변 800px로 줄여서 저장해요' },
         { name: 'emoji', label: '배너 이모지', type: 'text', required: true, maxlength: 8, placeholder: '예) 🏨', hint: '사진이 없을 때 배경색 위에 보여요' },
         { name: 'bannerColor', label: '배너 배경색', type: 'select', required: true, options: colors },
     ];
@@ -260,7 +262,8 @@ function lodgingFields(item) {
 // 입력값 검사 — 올바르면 저장할 항목(item), 틀리면 칸별 안내(errors)
 // 입력칸에서 온 값은 모두 글자라서 숫자로 바꾸면서 확인 (후기·플래너 가져오기의 clean 함수와 같은 생각)
 // allowedColors: 고를 수 있었던 배경색 목록 (입력 창의 선택지와 같음)
-function cleanLodging(values, others, allowedColors) {
+// originalImage: 수정 전 사진 주소 (추가할 때는 null) — 사진을 안 바꿨으면 그대로 통과
+function cleanLodging(values, others, allowedColors, originalImage = null) {
     const errors = {};
     const item = {};
 
@@ -300,6 +303,13 @@ function cleanLodging(values, others, allowedColors) {
     if (item.amenities.length > 5) errors.amenities = '최대 5개까지 입력할 수 있어요.';
     else if (item.amenities.some(a => a.length > 15)) errors.amenities = '항목 하나는 15자 이내로 입력해 주세요.';
 
+    // 사진: 없음 / 원래 사진 그대로 / resizeImage가 만든 JPEG data URL 세 가지만 허용
+    // (숨은 칸 값은 개발자 도구로 바꿀 수 있어서 javascript: 같은 주소나 너무 큰 값이 들어오지 않게 확인)
+    item.image = values.image || null;
+    if (item.image && item.image !== originalImage && !isResizedJpeg(item.image)) {
+        errors.image = '사진을 다시 골라 주세요.';
+    }
+
     item.emoji = values.emoji;
     if (!item.emoji) errors.emoji = '이모지를 입력해 주세요.';
 
@@ -308,6 +318,11 @@ function cleanLodging(values, others, allowedColors) {
     if (!allowedColors.includes(item.bannerColor)) errors.bannerColor = '목록에서 골라 주세요.';
 
     return { item, errors };
+}
+
+const MAX_IMAGE_CHARS = 1500000; // data URL 최대 길이(약 1.1MB) — 800px JPEG는 보통 100~300KB라 넉넉함
+function isResizedJpeg(v) {
+    return v.length <= MAX_IMAGE_CHARS && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
 }
 
 // ── 추가·수정 ──
@@ -337,7 +352,7 @@ function openLodgingForm(card) {
             onSubmit: async values => {
                 if (!AdminAuth.isAdmin()) throw new Error('관리자 모드가 꺼져 있어요. 다시 로그인해 주세요.');
                 const others = (await AdminStore.list('lodgings')).filter(o => o.id !== id);
-                const { item: cleaned, errors } = cleanLodging(values, others, allowedColors);
+                const { item: cleaned, errors } = cleanLodging(values, others, allowedColors, item?.image ?? null);
                 if (Object.keys(errors).length) return errors; // 창을 닫지 않고 칸 아래에 안내
 
                 if (isEdit) await saveEdit(card, item, cleaned);
@@ -353,8 +368,7 @@ function regionIdOf(name) {
 }
 
 async function saveNew(cleaned) {
-    // 사진 업로드는 4-3에서 — 지금은 사진 없이 배너로 추가
-    const created = await AdminStore.create('lodgings', { ...cleaned, image: null });
+    const created = await AdminStore.create('lodgings', cleaned); // 사진이 없으면 image: null → 배너로 보임
     const card = createCard(created);
     const lastIndex = Math.max(-1, ...getCards().map(c => Number(c.dataset.originalIndex)));
     prepareCard(card, lastIndex + 1);

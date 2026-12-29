@@ -296,6 +296,49 @@ function bindCharCounter(input, counterEl, max, { warnAtMax = false } = {}) {
     });
 }
 
+// 사진 첨부 공통 로직 — 후기(reviews.js)와 관리자 숙소 사진(lodging.js) 공용
+// 원본은 10MB까지 받고, 저장할 때는 canvas로 줄여서 보통 100KB 안팎으로 만듦
+// (localStorage는 보통 5MB뿐이라 원본을 그대로 저장하면 사진 몇 장이면 가득 참)
+const IMAGE_RULES = {
+    maxBytes: 10 * 1024 * 1024,                        // 원본 최대 10MB
+    types: ['image/jpeg', 'image/png', 'image/webp'],
+    maxSide: 800,   // 긴 변 최대 800px — 카드에서 보기엔 충분한 크기
+    quality: 0.8,   // JPEG 화질(0~1) — 0.8이면 눈으로 차이가 거의 없음
+};
+
+// 고른 파일이 사진 규칙에 맞는지 확인 — 맞으면 null, 틀리면 안내 문구
+// accept 속성은 파일 선택 창의 기본 필터일 뿐이라 "모든 파일"로 바꾸면 우회됨 → 여기서 한 번 더 확인
+function checkImageFile(file) {
+    if (!IMAGE_RULES.types.includes(file.type)) return 'JPG, PNG, WEBP 사진만 첨부할 수 있습니다.';
+    if (file.size > IMAGE_RULES.maxBytes) return '파일 크기가 10MB를 초과합니다.';
+    return null;
+}
+
+// 사진을 긴 변 maxSide 이하로 줄이고 JPEG data URL로 바꿈
+function resizeImage(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file); // 파일을 임시 주소로 만들어 <img>에 읽힘
+        const img = new Image();
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const scale = Math.min(1, IMAGE_RULES.maxSide / Math.max(img.width, img.height)); // 작은 사진은 키우지 않음
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff'; // JPEG엔 투명이 없어서 PNG의 투명한 부분이 검게 나오지 않도록 흰 바탕을 먼저 칠함
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', IMAGE_RULES.quality));
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('이미지를 읽을 수 없음')); // 확장자만 .jpg로 바꾼 가짜 이미지처럼 실제로 그릴 수 없는 파일
+        };
+        img.src = url;
+    });
+}
+
 document.querySelector('.hamburger')?.addEventListener('click', toggleNav);
 document.getElementById('dark-btn')?.addEventListener('click', toggleDark);
 document.getElementById('back-to-top')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));

@@ -139,6 +139,7 @@
 //   });
 //
 // 칸 type: text | textarea | number | select | list(쉼표로 구분한 목록 → 배열)
+//          | image(사진 선택 → common.js의 resizeImage로 줄인 data URL, 사진 없음은 '')
 // 입력값 검사(올바른 값인지)는 각 페이지가 onSubmit에서 함 — 이 창은 받은 오류를 보여주기만 함
 
 const AdminForm = (() => {
@@ -177,6 +178,76 @@ const AdminForm = (() => {
         });
     }
 
+    // 사진 칸 — 실제 값은 숨은 칸(hidden)에 data URL로 담고, 화면엔 미리보기와 버튼만 보임
+    // (파일 선택 칸 자체에는 값을 넣을 수 없어서, 수정할 때 원래 사진을 유지하려면 따로 담아 둘 곳이 필요함)
+    function createImageInput(field, value, id, wrap) {
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = field.name;
+        hidden.value = value || '';
+
+        const file = document.createElement('input');
+        file.type = 'file';
+        file.id = id;
+        file.accept = 'image/jpeg,image/png,image/webp';
+
+        const preview = document.createElement('img');
+        preview.className = 'admin-image-preview';
+        preview.alt = '선택한 사진 미리보기';
+        const empty = document.createElement('p');
+        empty.className = 'admin-field-hint';
+        empty.textContent = field.emptyText || '사진 없음';
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'admin-image-remove';
+        removeBtn.textContent = '사진 빼기';
+
+        const err = () => wrap.querySelector('.admin-field-error');
+        const render = () => {
+            const has = !!hidden.value;
+            preview.src = has ? hidden.value : '';
+            preview.hidden = !has;
+            removeBtn.hidden = !has;
+            empty.hidden = has;
+        };
+
+        file.addEventListener('change', async () => {
+            const picked = file.files[0];
+            if (!picked) return;
+            wrap.classList.remove('has-error');
+            err().textContent = '';
+            const msg = checkImageFile(picked); // 종류·크기 확인 (common.js)
+            if (msg) {
+                wrap.classList.add('has-error');
+                err().textContent = msg;
+                file.value = '';
+                return;
+            }
+            submitBtn.disabled = true; // 사진을 줄이는 동안 저장하면 사진이 빠진 채로 저장되므로 잠깐 잠금
+            try {
+                hidden.value = await resizeImage(picked);
+                render();
+            } catch {
+                wrap.classList.add('has-error');
+                err().textContent = '사진 파일을 읽을 수 없습니다. 다른 사진을 골라주세요.';
+                file.value = '';
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+        removeBtn.addEventListener('click', () => {
+            hidden.value = '';
+            file.value = '';
+            render();
+        });
+
+        render();
+        const box = document.createElement('div');
+        box.className = 'admin-image-box';
+        box.append(preview, empty, removeBtn);
+        return { input: file, extra: [hidden, box] };
+    }
+
     // 칸 하나 만들기 (이름표 + 입력칸 + 안내 + 오류 자리)
     function createField(field, value) {
         const id = `admin-field-${field.name}`;
@@ -188,7 +259,10 @@ const AdminForm = (() => {
         label.textContent = field.label + (field.required ? ' *' : '');
 
         let input;
-        if (field.type === 'textarea') {
+        let extra = [];
+        if (field.type === 'image') {
+            ({ input, extra } = createImageInput(field, value, id, wrap));
+        } else if (field.type === 'textarea') {
             input = document.createElement('textarea');
             input.rows = field.rows || 3;
         } else if (field.type === 'select') {
@@ -210,14 +284,17 @@ const AdminForm = (() => {
             }
         }
         input.id = id;
-        input.name = field.name;
-        if (field.maxlength) input.maxLength = field.maxlength;
-        if (field.placeholder) input.placeholder = field.placeholder;
-        // 목록(list)은 배열을 "a, b, c" 글자로 바꿔서 보여줌
-        const shown = field.type === 'list' && Array.isArray(value) ? value.join(', ') : value;
-        input.value = shown ?? (field.type === 'select' ? field.options[0].value : '');
+        // 사진 칸은 값이 숨은 칸에 있으므로 이름·값 넣기를 건너뜀 (파일 칸에 값을 넣으면 오류가 남)
+        if (field.type !== 'image') {
+            input.name = field.name;
+            if (field.maxlength) input.maxLength = field.maxlength;
+            if (field.placeholder) input.placeholder = field.placeholder;
+            // 목록(list)은 배열을 "a, b, c" 글자로 바꿔서 보여줌
+            const shown = field.type === 'list' && Array.isArray(value) ? value.join(', ') : value;
+            input.value = shown ?? (field.type === 'select' ? field.options[0].value : '');
+        }
 
-        wrap.append(label, input);
+        wrap.append(label, ...extra, input);
         if (field.hint) {
             const hint = document.createElement('p');
             hint.className = 'admin-field-hint';
@@ -250,7 +327,8 @@ const AdminForm = (() => {
         fieldsEl.querySelectorAll('.admin-field-error').forEach(p => { p.textContent = ''; });
         let first = null;
         Object.entries(errors).forEach(([name, msg]) => {
-            const input = form.elements[name];
+            // 칸 이름이 아니라 id로 찾음 — 사진 칸은 값(숨은 칸)과 화면의 칸(파일 선택)이 따로라서
+            const input = document.getElementById(`admin-field-${name}`);
             if (!input) return;
             input.closest('.admin-field').classList.add('has-error');
             document.getElementById(`${input.id}-error`).textContent = msg;
