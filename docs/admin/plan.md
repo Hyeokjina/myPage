@@ -66,7 +66,8 @@
 | id | 문자열 | `'seoul'` | 파일 이름 |
 | name | 문자열 | `'서울'` | `<h1>` |
 | fixedPage | 문자열/없음 | `'about.html'` (인천만) | — |
-| tag | 문자열 | `'대한민국 수도'` | 히어로·카드 태그 |
+| tag | 문자열 | `'대한민국 수도'` | 히어로 태그 |
+| cardTag | 문자열 | `'제2의 도시'` | 인기 지역 카드 태그 (5-1에서 추가 — 부산·강원은 히어로와 글자가 달라서) |
 | tagline | 문자열 | `'600년 역사와 현대가 공존하는 도시'` | 히어로 문구 |
 | summary | 문자열 | `'경복궁·남산타워·명동·홍대까지…'` | 인기 지역 카드 설명 |
 | image | 문자열 | `'./images/seoul.png'` | 히어로·카드 사진 |
@@ -74,12 +75,15 @@
 | themes | 문자열[] | `['역사·문화', '도시·쇼핑']` | 인기 지역 필터 |
 | keywords | 문자열[] | `['🏯 고궁', '🛍️ 쇼핑']` | 인기 지역 카드 태그 |
 | metaDescription | 문자열 | 검색엔진용 설명 | `<meta name="description">` |
+| shareDescription | 문자열 | SNS 공유용 설명 | `og:description`, `twitter:description` (5-1에서 추가 — 검색용 설명과 글자가 달라서) |
 | overview | 문자열[] | 문단 목록 | 소개 |
 | infoCards | {icon, label, value}[] | `{icon:'👥', label:'인구', value:'약 1,000만 명'}` | 소개 정보 카드 |
 | history | 문자열[] | 문단 목록 | 역사 |
 | courses | {day, title, route}[] | `{day:'Day 1', title:'고궁 & 전통문화', route:'경복궁 → …'}` | 추천 코스 |
 | dishes | {emoji, name, place}[] | `{emoji:'🥩', name:'삼겹살', place:'신촌·홍대 골목 고기집'}` | 추천 음식 |
 
+> 페이지 제목(`<title>`), 헤더 `<h1>`, "○○ 소개"·"○○의 역사" 제목은 5곳 모두 `name`으로 만든 글자와 같아서 저장하지 않는다 (5-1에서 확인).
+>
 > 인천은 `fixedPage: 'about.html'`만 두고 나머지 페이지 내용 칸은 비운다. 숙소·맛집·축제가 `regionId: 'incheon'`으로 연결되기 위해 목록에는 있어야 한다.
 
 #### attractions (관광지) — 기존: 지역 HTML의 카드 + `region-detail.js`의 `detailData`
@@ -202,4 +206,5 @@ region.html             # 지역 템플릿 페이지 (region.html?id=seoul)
 | 지역 삭제 시 딸린 관광지·숙소·맛집·축제 처리 방식 | ⏳ 8단계 전까지 결정 |
 | 별 개수·할인율 계산 규칙: 둘 다 반올림 | ✅ 결정 (2026-12-23) |
 | 숙소 지역 배지 색은 지역별 CSS(`lodging.css`)로 — 새 지역은 기본색 | ✅ 결정 (2026-12-23), 8단계에서 지역 데이터에 색 칸을 둘지 다시 검토 |
+| 히어로 태그와 카드 태그가 다른 지역(부산·강원)은 둘 다 그대로 둠 (`tag`, `cardTag`) — 화면 동일 원칙 | ✅ 결정 (2026-12-30), 8단계 새 지역 입력 창에서 하나로 합칠지 다시 검토 |
 | 지역 id → 이름 표(`REGION_NAMES`)는 `lodging.js`에 임시로 둠 | 🔄 임시 (2026-12-23) — 10단계에서 `regions` 데이터로 교체 |
