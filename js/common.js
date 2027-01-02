@@ -58,8 +58,12 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e =
 });
 
 // 네비게이션 active 자동화 (헤더 nav + 하단 탭바 공통)
-const REGION_SUBPAGES = new Set(['seoul.html', 'busan.html', 'jeju.html', 'gangwon.html', 'gyeongju.html']);
+// region.html = 지역 페이지 템플릿 (6단계) — 예전 지역 파일들과 같이 "지역" 메뉴에 불이 켜짐
+const REGION_SUBPAGES = new Set(['seoul.html', 'busan.html', 'jeju.html', 'gangwon.html', 'gyeongju.html', 'region.html']);
 const currentFile = location.pathname.split('/').pop() || 'index.html';
+// 지금 페이지로 돌아올 주소 — 지역 템플릿은 파일 이름만으로는 어느 지역인지 몰라서 ?id=… 까지 붙임
+const regionPageId = currentFile === 'region.html' ? new URLSearchParams(location.search).get('id') : null;
+const currentHref = regionPageId ? `region.html?id=${encodeURIComponent(regionPageId)}` : currentFile;
 const activeFile = REGION_SUBPAGES.has(currentFile) ? 'regions.html' : currentFile;
 document.querySelectorAll('nav a, .bottom-nav a').forEach(a => {
     a.classList.remove('active');
@@ -380,7 +384,7 @@ function isFav(favs, name) {
 // 하트 버튼을 눌렀을 때 저장할 이동 주소 정하기
 // 홈처럼 카드 자체가 다른 페이지로 가는 링크(data-href)면 그 주소, 아니면 지금 보고 있는 페이지
 function getFavHref(btn) {
-    return btn.closest('[data-href]')?.dataset.href || currentFile;
+    return btn.closest('[data-href]')?.dataset.href || currentHref;
 }
 
 function updateFavBadge() {

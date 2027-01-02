@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script>(function(){var d=localStorage.getItem("dark");var p=window.matchMedia("(prefers-color-scheme: dark)").matches;if(d==="true"||(d===null&&p)){document.documentElement.style.background="#0A1628";}})()</script>
+    <link rel="icon" href="./icon/bridge.png" type="image/png">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#1E3A5F">
+    <link rel="apple-touch-icon" href="./icon/bridge-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지역 - 인천 여행지 소개</title>
+    <meta name="description" content="대한민국 인기 여행지의 역사, 주요 관광지, 추천 코스를 소개합니다.">
+    <meta property="og:title" content="">
+    <meta property="og:description" content="">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="">
+    <meta name="twitter:description" content="">
+    <meta name="twitter:image" content="">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="./css/common.css">
+    <link rel="stylesheet" href="./css/about.css">
+    <link rel="stylesheet" href="./css/region-detail.css">
+</head>
+<body>
+  <div id="scroll-progress"></div>
+    <header>
+        <a href="index.html" class="logo">
+            <img src="./icon/bridge.png" alt="다리 아이콘" class="icon">
+            <h1 id="region-name">지역</h1>
+        </a>
+        <nav>
+            <ul>
+                <li><a href="index.html">홈</a></li>
+                <li><a href="about.html">소개</a></li>
+                <li><a href="guide.html">여행 팁</a></li>
+                <li><a href="regions.html">지역</a></li>
+                <li><a href="lodging.html">숙소</a></li>
+                <li><a href="food.html">맛집</a></li>
+                <li><a href="festival.html">축제</a></li>
+                <li><a href="reviews.html">후기</a></li>
+                <li><a href="planner.html">플래너</a></li>
+                <li><a href="contact.html">문의</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger">☰</button>
+        <div class="header-actions">
+            <button class="dark-toggle" id="dark-btn">🌙</button>
+            <button class="fav-count">
+                ♥ 즐겨찾기 <span class="badge" id="fav-badge">0</span>
+            </button>
+        </div>
+    </header>
+
+    <button class="back-to-top" id="back-to-top">↑</button>
+
+    <!-- 즐겨찾기 모달 -->
+    <div class="modal-overlay" id="fav-modal">
+        <div class="modal">
+            <h3>♥ 즐겨찾기 목록</h3>
+            <ul class="modal-list" id="fav-list"></ul>
+            <p class="modal-empty" id="fav-empty" style="display:none;">즐겨찾기한 항목이 없습니다.</p>
+            <button class="modal-close">닫기</button>
+        </div>
+    </div>
+
+
+    <main id="main-content">
+    <aside class="side-menu">
+        <h3>목차</h3>
+        <ul>
+            <li><a href="#overview">소개</a></li>
+            <li><a href="#history">역사</a></li>
+            <li><a href="#attractions">주요 관광지</a></li>
+            <li><a href="#course">추천 코스</a></li>
+            <li><a href="#food">추천 음식</a></li>
+        </ul>
+    </aside>
+
+    <!-- 지역 페이지 템플릿 — 주소의 ?id=seoul 을 보고 js/region-page.js가 데이터(js/data/regions.js, attractions.js)로 아래 빈칸을 채움 -->
+    <!-- 데이터를 못 찾으면 안내 문구만 보임 -->
+    <p class="region-status container" id="region-status">지역 정보를 불러오는 중…</p>
+
+    <!-- 히어로 -->
+    <div class="region-hero" id="region-hero" hidden>
+        <div class="region-hero-overlay">
+            <span class="region-hero-tag"></span>
+            <h2></h2>
+            <p></p>
+            <a href="regions.html" class="region-back-btn">← 인기 지역으로</a>
+        </div>
+    </div>
+
+    <!-- 소개 (문단은 정보 카드 앞에 채워 넣음) -->
+    <section class="container" id="overview" hidden>
+        <h2></h2>
+        <div class="info-grid"></div>
+    </section>
+
+    <!-- 역사 -->
+    <section class="container" id="history" hidden>
+        <h2></h2>
+    </section>
+
+    <!-- 주요 관광지 -->
+    <section class="container card-section" id="attractions" hidden>
+        <h2>주요 관광지</h2>
+        <div class="cards"></div>
+    </section>
+
+    <!-- 추천 코스 -->
+    <section class="container" id="course" hidden>
+        <h2>추천 여행 코스</h2>
+        <div class="course-list"></div>
+    </section>
+
+    <!-- 추천 음식 -->
+    <section class="container" id="food" hidden>
+        <h2>추천 음식</h2>
+        <div class="food-grid"></div>
+    </section>
+
+    <!-- 상세 모달 -->
+    <div class="detail-overlay" id="detail-overlay">
+        <div class="detail-modal" id="detail-modal">
+            <div class="detail-modal-body">
+                <h3 id="detail-title"></h3>
+                <p id="detail-desc"></p>
+                <div class="detail-info" id="detail-info"></div>
+                <button class="detail-close">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    </main>
+
+    <footer>
+        <div class="social-icons">
+            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer"><img src="./icon/facebook.png" alt="페이스북" loading="lazy"></a>
+            <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer"><img src="./icon/instagram.png" alt="인스타그램" loading="lazy"></a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer"><img src="./icon/twitter.png" alt="트위터" loading="lazy"></a>
+        </div>
+        <p>&copy; <span class="footer-year">2025</span> 인천 여행지 소개 | 문혁진</p>
+        <p>HTML/CSS/JS 학습용 데모 사이트입니다</p>
+    </footer>
+
+    <nav class="bottom-nav">
+        <ul>
+            <li><a href="index.html"><span class="tab-icon">🏠</span>홈</a></li>
+            <li><a href="regions.html"><span class="tab-icon">🗺️</span>지역</a></li>
+            <li><a href="reviews.html"><span class="tab-icon">⭐</span>후기</a></li>
+            <li><a href="planner.html"><span class="tab-icon">📅</span>플래너</a></li>
+            <li><a href="contact.html"><span class="tab-icon">💬</span>문의</a></li>
+        </ul>
+    </nav>
+
+    <script src="./js/common.js"></script>
+    <script src="./js/admin-auth.js"></script>
+    <script src="./js/admin-ui.js"></script>
+    <script src="./js/data/regions.js"></script>
+    <script src="./js/data/attractions.js"></script>
+    <script src="./js/admin-store.js"></script>
+    <script src="./js/region-page.js"></script>
+</body>
+</html>

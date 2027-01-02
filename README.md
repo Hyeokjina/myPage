@@ -15,6 +15,7 @@
 | `about.html` | 인천 소개 — 차이나타운, 송도, 월미도 등 명소 상세 정보 |
 | `guide.html` | 여행 팁 — 교통·계절·짐 싸기·예산·매너·포토스팟 등 실전 가이드 |
 | `regions.html` | 인기 지역 목록 — 테마 필터(역사·자연·해변·도시) |
+| `region.html?id=…` | 지역 페이지 템플릿 — 데이터(`js/data/regions.js`, `attractions.js`)로 지역 페이지를 그림 (예: `region.html?id=seoul`) |
 | `seoul.html` | 서울 — 경복궁, N서울타워, 명동, 홍대 등 |
 | `busan.html` | 부산 — 해운대, 감천문화마을, 자갈치시장 등 |
 | `jeju.html` | 제주 — 한라산, 성산일출봉, 협재해수욕장 등 |
@@ -133,6 +134,7 @@ mypage/
 ├── about.html
 ├── guide.html
 ├── regions.html
+├── region.html      # 지역 페이지 템플릿 (?id=seoul …)
 ├── seoul.html / busan.html / jeju.html / gangwon.html / gyeongju.html
 ├── lodging.html
 ├── food.html
@@ -167,6 +169,7 @@ mypage/
 │   ├── about.js
 │   ├── guide.js
 │   ├── region-detail.js
+│   ├── region-page.js   # region.html을 데이터로 채움
 │   ├── regions.js
 │   ├── lodging.js
 │   ├── food.js

@@ -188,3 +188,8 @@ body.dark .food-card span { color: #5a7a8a; }
     .course-item { flex-direction: column; align-items: flex-start; gap: 10px; }
     .food-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* 지역 페이지 템플릿(region.html) — 데이터를 채우기 전에는 빈 칸을 숨기고 안내 문구만 보임 */
+/* .region-hero처럼 display를 정한 규칙이 hidden을 덮지 않게 id로 한 단계 더 구체적으로 */
+#main-content [hidden] { display: none; }
+.region-status { padding-top: 80px; padding-bottom: 80px; text-align: center; color: #888; }
